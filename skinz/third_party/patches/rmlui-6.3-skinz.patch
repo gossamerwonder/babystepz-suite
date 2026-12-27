@@ -1,0 +1,2550 @@
+diff --git a/Include/RmlUi/Core/ComputedValues.h b/Include/RmlUi/Core/ComputedValues.h
+index 45a4826..bbec34d 100644
+--- a/Include/RmlUi/Core/ComputedValues.h
++++ b/Include/RmlUi/Core/ComputedValues.h
+@@ -32,7 +32,9 @@ namespace Style {
+ 			padding_left_type(LengthPercentage::Length),
+ 
+ 			top_type(LengthPercentageAuto::Auto), right_type(LengthPercentageAuto::Auto), bottom_type(LengthPercentageAuto::Auto),
+-			left_type(LengthPercentageAuto::Auto), z_index_type(NumberAuto::Auto)
++			left_type(LengthPercentageAuto::Auto), z_index_type(NumberAuto::Auto),
++			border_top_style(BorderStyle::Solid), border_right_style(BorderStyle::Solid), border_bottom_style(BorderStyle::Solid),
++			border_left_style(BorderStyle::Solid)
+ 		{}
+ 
+ 		Display display : 4;
+@@ -54,6 +56,8 @@ namespace Style {
+ 		LengthPercentageAuto::Type top_type : 2, right_type : 2, bottom_type : 2, left_type : 2;
+ 
+ 		NumberAuto::Type z_index_type : 1;
++		// [Skinz]
++		BorderStyle border_top_style : 3, border_right_style : 3, border_bottom_style : 3, border_left_style : 3;
+ 
+ 		float width_value = 0;
+ 		float height_value = 0;
+@@ -137,7 +141,11 @@ namespace Style {
+ 
+ 			vertical_align_type(VerticalAlign::Baseline), drag(Drag::None), tab_index(TabIndex::None), overscroll_behavior(OverscrollBehavior::Auto),
+ 
+-			has_mask_image(false), has_filter(false), has_backdrop_filter(false), has_box_shadow(false), text_overflow(TextOverflow::Clip)
++			has_mask_image(false), has_filter(false), has_backdrop_filter(false), has_box_shadow(false), text_overflow(TextOverflow::Clip),
++			border_top_left_radius_x_type(LengthPercentage::Length), border_top_right_radius_x_type(LengthPercentage::Length),
++			border_bottom_right_radius_x_type(LengthPercentage::Length), border_bottom_left_radius_x_type(LengthPercentage::Length),
++			border_top_left_radius_y_type(LengthPercentage::Length), border_top_right_radius_y_type(LengthPercentage::Length),
++			border_bottom_right_radius_y_type(LengthPercentage::Length), border_bottom_left_radius_y_type(LengthPercentage::Length)
+ 		{}
+ 
+ 		LengthPercentage::Type min_width_type : 1, max_width_type : 1;
+@@ -161,6 +169,11 @@ namespace Style {
+ 		bool has_box_shadow : 1;
+ 
+ 		TextOverflow text_overflow : 2;
++		// [Skinz] Each corner radius is a horizontal and a vertical length-percentage.
++		LengthPercentage::Type border_top_left_radius_x_type : 1, border_top_right_radius_x_type : 1, border_bottom_right_radius_x_type : 1,
++			border_bottom_left_radius_x_type : 1;
++		LengthPercentage::Type border_top_left_radius_y_type : 1, border_top_right_radius_y_type : 1, border_bottom_right_radius_y_type : 1,
++			border_bottom_left_radius_y_type : 1;
+ 
+ 		Clip clip;
+ 
+@@ -179,7 +192,9 @@ namespace Style {
+ 		float flex_basis = 0;
+ 		float row_gap = 0, column_gap = 0;
+ 
+-		int16_t border_top_left_radius = 0, border_top_right_radius = 0, border_bottom_right_radius = 0, border_bottom_left_radius = 0;
++		float border_top_left_radius_x = 0, border_top_right_radius_x = 0, border_bottom_right_radius_x = 0, border_bottom_left_radius_x = 0;
++		float border_top_left_radius_y = 0, border_top_right_radius_y = 0, border_bottom_right_radius_y = 0, border_bottom_left_radius_y = 0;
++		float aspect_ratio = 0; // [Skinz] width / height; 0 = auto
+ 		Colourb image_color = Colourb(255, 255, 255);
+ 		float scrollbar_margin = 0.f;
+ 	};
+@@ -224,6 +239,10 @@ namespace Style {
+ 		Colourb              border_bottom_color() const { return common.border_bottom_color; }
+ 		Colourb              border_left_color()   const { return common.border_left_color; }
+ 		bool                 has_decorator()       const { return common.has_decorator; }
++		BorderStyle          border_top_style()    const { return common.border_top_style; }
++		BorderStyle          border_right_style()  const { return common.border_right_style; }
++		BorderStyle          border_bottom_style() const { return common.border_bottom_style; }
++		BorderStyle          border_left_style()   const { return common.border_left_style; }
+ 
+ 		// -- Inherited --
+ 		String         font_family()      const;
+@@ -274,12 +293,20 @@ namespace Style {
+ 		float             flex_grow()                  const { return GetLocalProperty(PropertyId::FlexGrow, 0.f); }
+ 		float             flex_shrink()                const { return GetLocalProperty(PropertyId::FlexShrink, 1.f); }
+ 		FlexBasis         flex_basis()                 const { return LengthPercentageAuto(rare.flex_basis_type, rare.flex_basis); }
+-		float             border_top_left_radius()     const { return (float)rare.border_top_left_radius; }
+-		float             border_top_right_radius()    const { return (float)rare.border_top_right_radius; }
+-		float             border_bottom_right_radius() const { return (float)rare.border_bottom_right_radius; }
+-		float             border_bottom_left_radius()  const { return (float)rare.border_bottom_left_radius; }
+-		CornerSizes       border_radius()              const { return {(float)rare.border_top_left_radius,     (float)rare.border_top_right_radius,
+-		                                                               (float)rare.border_bottom_right_radius, (float)rare.border_bottom_left_radius}; }
++		// [Skinz] Radii may be percentages and elliptical; resolve them against the border box with ResolveBorderRadii().
++		float             border_top_left_radius()     const { return rare.border_top_left_radius_x; }
++		float             border_top_right_radius()    const { return rare.border_top_right_radius_x; }
++		float             border_bottom_right_radius() const { return rare.border_bottom_right_radius_x; }
++		float             border_bottom_left_radius()  const { return rare.border_bottom_left_radius_x; }
++		Array<LengthPercentage, 4> border_radius_x()   const { return {LengthPercentage(rare.border_top_left_radius_x_type, rare.border_top_left_radius_x),
++		                                                               LengthPercentage(rare.border_top_right_radius_x_type, rare.border_top_right_radius_x),
++		                                                               LengthPercentage(rare.border_bottom_right_radius_x_type, rare.border_bottom_right_radius_x),
++		                                                               LengthPercentage(rare.border_bottom_left_radius_x_type, rare.border_bottom_left_radius_x)}; }
++		Array<LengthPercentage, 4> border_radius_y()   const { return {LengthPercentage(rare.border_top_left_radius_y_type, rare.border_top_left_radius_y),
++		                                                               LengthPercentage(rare.border_top_right_radius_y_type, rare.border_top_right_radius_y),
++		                                                               LengthPercentage(rare.border_bottom_right_radius_y_type, rare.border_bottom_right_radius_y),
++		                                                               LengthPercentage(rare.border_bottom_left_radius_y_type, rare.border_bottom_left_radius_y)}; }
++		float             aspect_ratio()               const { return rare.aspect_ratio; }
+ 		TextOverflow      text_overflow()              const { return rare.text_overflow; }
+ 		String            text_overflow_string()       const { return GetLocalProperty(PropertyId::TextOverflow, String());; }
+ 		Clip              clip()                       const { return rare.clip; }
+@@ -330,6 +357,10 @@ namespace Style {
+ 		void border_bottom_color(Colourb value)              { common.border_bottom_color = value; }
+ 		void border_left_color  (Colourb value)              { common.border_left_color   = value; }
+ 		void has_decorator      (bool value)                 { common.has_decorator       = value; }
++		void border_top_style   (BorderStyle value)          { common.border_top_style    = value; }
++		void border_right_style (BorderStyle value)          { common.border_right_style  = value; }
++		void border_bottom_style(BorderStyle value)          { common.border_bottom_style = value; }
++		void border_left_style  (BorderStyle value)          { common.border_left_style   = value; }
+ 		// Inherited
+ 		void font_face_handle  (FontFaceHandle value) { inherited.font_face_handle   = value; }
+ 		void font_size         (float value)          { inherited.font_size          = value; }
+@@ -367,10 +398,15 @@ namespace Style {
+ 		void perspective               (float value)             { rare.perspective                = value; }
+ 		void has_local_perspective     (bool value)              { rare.has_local_perspective      = value; }
+ 		void has_local_transform       (bool value)              { rare.has_local_transform        = value; }
+-		void border_top_left_radius    (float value)             { rare.border_top_left_radius     = (int16_t)value; }
+-		void border_top_right_radius   (float value)             { rare.border_top_right_radius    = (int16_t)value; }
+-		void border_bottom_right_radius(float value)             { rare.border_bottom_right_radius = (int16_t)value; }
+-		void border_bottom_left_radius (float value)             { rare.border_bottom_left_radius  = (int16_t)value; }
++		void border_top_left_radius_x    (LengthPercentage value) { rare.border_top_left_radius_x_type     = value.type; rare.border_top_left_radius_x     = value.value; }
++		void border_top_right_radius_x   (LengthPercentage value) { rare.border_top_right_radius_x_type    = value.type; rare.border_top_right_radius_x    = value.value; }
++		void border_bottom_right_radius_x(LengthPercentage value) { rare.border_bottom_right_radius_x_type = value.type; rare.border_bottom_right_radius_x = value.value; }
++		void border_bottom_left_radius_x (LengthPercentage value) { rare.border_bottom_left_radius_x_type  = value.type; rare.border_bottom_left_radius_x  = value.value; }
++		void border_top_left_radius_y    (LengthPercentage value) { rare.border_top_left_radius_y_type     = value.type; rare.border_top_left_radius_y     = value.value; }
++		void border_top_right_radius_y   (LengthPercentage value) { rare.border_top_right_radius_y_type    = value.type; rare.border_top_right_radius_y    = value.value; }
++		void border_bottom_right_radius_y(LengthPercentage value) { rare.border_bottom_right_radius_y_type = value.type; rare.border_bottom_right_radius_y = value.value; }
++		void border_bottom_left_radius_y (LengthPercentage value) { rare.border_bottom_left_radius_y_type  = value.type; rare.border_bottom_left_radius_y  = value.value; }
++		void aspect_ratio                (float value)            { rare.aspect_ratio = value; }
+ 		void text_overflow             (TextOverflow value)      { rare.text_overflow              = value; }
+ 		void clip                      (Clip value)              { rare.clip                       = value; }
+ 		void drag                      (Drag value)              { rare.drag                       = value; }
+@@ -435,6 +471,10 @@ RMLUICORE_API_INLINE float ResolveValue(Style::LengthPercentage length, float ba
+ 	return ResolveValueOr(length, base_value, 0.f);
+ }
+ 
++// [Skinz] Resolves the element's corner radii to px: horizontal radii against the border box width, vertical against its height.
++RMLUICORE_API void ResolveBorderRadii(const Style::ComputedValues& computed, Vector2f border_box_size, CornerSizes& out_radii_x,
++	CornerSizes& out_radii_y);
++
+ using ComputedValues = Style::ComputedValues;
+ 
+ } // namespace Rml
+diff --git a/Include/RmlUi/Core/Element.h b/Include/RmlUi/Core/Element.h
+index e0e9572..c441c02 100644
+--- a/Include/RmlUi/Core/Element.h
++++ b/Include/RmlUi/Core/Element.h
+@@ -656,7 +656,19 @@ protected:
+ 
+ 	void Release() override;
+ 
++public:
++	/// [Skinz] True for the generated '::before' / '::after' children.
++	bool IsPseudoElement() const;
++	/// [Skinz] Called when the element's definition is updated: whether '::before' / '::after' rules apply to it.
++	void SetPseudoElementsWanted(bool before, bool after);
++
+ private:
++	// [Skinz] Creates, removes and orders the generated '::before' / '::after' children; and sets a generated child's text from 'content'.
++	void UpdatePseudoElements();
++	void UpdatePseudoElementContent();
++	bool pseudo_element_wanted[2] = {false, false};
++	bool has_pseudo_elements = false;
++
+ 	void SetParent(Element* parent);
+ 
+ 	void SetDataModel(DataModel* new_data_model);
+diff --git a/Include/RmlUi/Core/ID.h b/Include/RmlUi/Core/ID.h
+index d28c326..e1ad3b5 100644
+--- a/Include/RmlUi/Core/ID.h
++++ b/Include/RmlUi/Core/ID.h
+@@ -16,12 +16,17 @@ enum class ShorthandId : uint8_t {
+ 	Padding,
+ 	BorderWidth,
+ 	BorderColor,
++	BorderStyle, // [Skinz]
+ 	BorderTop,
+ 	BorderRight,
+ 	BorderBottom,
+ 	BorderLeft,
+ 	Border,
+ 	BorderRadius,
++	BorderTopLeftRadius, // [Skinz] per-corner 'x [y]' shorthands
++	BorderTopRightRadius,
++	BorderBottomRightRadius,
++	BorderBottomLeftRadius,
+ 	Inset,
+ 	Overflow,
+ 	Background,
+@@ -64,10 +69,18 @@ enum class PropertyId : uint8_t {
+ 	BorderRightColor,
+ 	BorderBottomColor,
+ 	BorderLeftColor,
++	BorderTopStyle, // [Skinz]
++	BorderRightStyle,
++	BorderBottomStyle,
++	BorderLeftStyle,
+ 	BorderTopLeftRadius,
+ 	BorderTopRightRadius,
+ 	BorderBottomRightRadius,
+ 	BorderBottomLeftRadius,
++	BorderTopLeftRadiusY, // [Skinz] vertical radii; the ids above hold the horizontal ones
++	BorderTopRightRadiusY,
++	BorderBottomRightRadiusY,
++	BorderBottomLeftRadiusY,
+ 	Display,
+ 	Position,
+ 	Top,
+@@ -77,6 +90,7 @@ enum class PropertyId : uint8_t {
+ 	Float,
+ 	Clear,
+ 	BoxSizing,
++	AspectRatio, // [Skinz]
+ 	ZIndex,
+ 	Width,
+ 	MinWidth,
+@@ -138,6 +152,7 @@ enum class PropertyId : uint8_t {
+ 	BoxShadow,
+ 
+ 	FillImage,
++	Content, // [Skinz] generated content of ::before / ::after
+ 
+ 	AlignContent,
+ 	AlignItems,
+diff --git a/Include/RmlUi/Core/PropertySpecification.h b/Include/RmlUi/Core/PropertySpecification.h
+index f15d2f8..fb19deb 100644
+--- a/Include/RmlUi/Core/PropertySpecification.h
++++ b/Include/RmlUi/Core/PropertySpecification.h
+@@ -27,7 +27,10 @@ enum class ShorthandType {
+ 	// Comma-separated list of properties or shorthands, the number of declared values must match the specified.
+ 	RecursiveCommaSeparated,
+ 	// The 'flex' shorthand has some special behavior but otherwise acts like 'FallThrough'.
+-	Flex
++	Flex,
++	// [Skinz] The 'border-radius' shorthand: 1-4 horizontal radii, optionally '/' and 1-4 vertical radii, each list expanded like 'Box'.
++	// Expects eight properties: the four horizontal (top-left, top-right, bottom-right, bottom-left), then the four vertical.
++	BorderRadius
+ };
+ 
+ /**
+diff --git a/Include/RmlUi/Core/RenderBox.h b/Include/RmlUi/Core/RenderBox.h
+index d08f9c8..909b97b 100644
+--- a/Include/RmlUi/Core/RenderBox.h
++++ b/Include/RmlUi/Core/RenderBox.h
+@@ -1,5 +1,6 @@
+ #pragma once
+ 
++#include "StyleTypes.h"
+ #include "Types.h"
+ 
+ namespace Rml {
+@@ -8,6 +9,8 @@ namespace Rml {
+ using EdgeSizes = Array<float, 4>;
+ // Ordered by top-left, top-right, bottom-right, bottom-left.
+ using CornerSizes = Array<float, 4>;
++// [Skinz] Ordered by top, right, bottom, left.
++using BorderStyles = Array<Style::BorderStyle, 4>;
+ 
+ /**
+     Provides the data needed to generate a mesh for a given element's box.
+@@ -16,13 +19,20 @@ using CornerSizes = Array<float, 4>;
+ class RenderBox {
+ public:
+ 	RenderBox(Vector2f fill_size, Vector2f border_offset, EdgeSizes border_widths, CornerSizes border_radius) :
+-		fill_size(fill_size), border_offset(border_offset), border_widths(border_widths), border_radius(border_radius)
++		fill_size(fill_size), border_offset(border_offset), border_widths(border_widths), border_radius(border_radius), border_radius_y(border_radius)
++	{}
++	/// [Skinz] Elliptical corners: horizontal radii in 'border_radius_x', vertical radii in 'border_radius_y'.
++	RenderBox(Vector2f fill_size, Vector2f border_offset, EdgeSizes border_widths, CornerSizes border_radius_x, CornerSizes border_radius_y,
++		BorderStyles border_styles) :
++		fill_size(fill_size), border_offset(border_offset), border_widths(border_widths), border_radius(border_radius_x),
++		border_radius_y(border_radius_y), border_styles(border_styles)
+ 	{}
+ 
+ 	/// Returns the size of the fill area of the box.
+ 	Vector2f GetFillSize() const { return fill_size; }
+ 	/// Sets the size of the fill area of the box.
+ 	void SetFillSize(Vector2f value) { fill_size = value; }
++
+ 	/// Returns the offset from the border area to the fill area of the box.
+ 	Vector2f GetFillOffset() const { return {border_widths[3], border_widths[0]}; }
+ 
+@@ -36,24 +46,43 @@ public:
+ 	/// Sets the border widths of the box.
+ 	void SetBorderWidths(EdgeSizes value) { border_widths = value; }
+ 
+-	/// Returns the border radius of the box.
++	/// Returns the (horizontal) border radius of the box.
+ 	CornerSizes GetBorderRadius() const { return border_radius; }
+-	/// Sets the border radius of the box.
+-	void SetBorderRadius(CornerSizes value) { border_radius = value; }
++	/// [Skinz] Returns the vertical border radius of the box; equal to the horizontal one unless the corners are elliptical.
++	CornerSizes GetBorderRadiusY() const { return border_radius_y; }
++	/// Sets the border radius of the box, circular corners.
++	void SetBorderRadius(CornerSizes value) { border_radius = value; border_radius_y = value; }
++	/// [Skinz] Sets the horizontal and vertical border radii of the box.
++	void SetBorderRadius(CornerSizes value_x, CornerSizes value_y) { border_radius = value_x; border_radius_y = value_y; }
++
++	/// [Skinz] Returns the border style of each edge.
++	BorderStyles GetBorderStyles() const { return border_styles; }
++	/// [Skinz] Sets the border style of each edge.
++	void SetBorderStyles(BorderStyles value) { border_styles = value; }
++
++	/// [Skinz] Render pixels per dp. Dash and dot patterns follow browser rules stated in CSS pixels (= dp).
++	float GetDpRatio() const { return dp_ratio; }
++	void SetDpRatio(float value) { dp_ratio = value; }
+ 
+ private:
+ 	Vector2f fill_size;
+ 	Vector2f border_offset;
+ 	EdgeSizes border_widths;
+ 	CornerSizes border_radius;
++	CornerSizes border_radius_y;
++	BorderStyles border_styles = {Style::BorderStyle::Solid, Style::BorderStyle::Solid, Style::BorderStyle::Solid, Style::BorderStyle::Solid};
++	float dp_ratio = 1.f;
+ };
++
+ inline bool operator==(const RenderBox& a, const RenderBox& b)
+ {
+ 	return a.GetFillSize() == b.GetFillSize() && a.GetBorderOffset() == b.GetBorderOffset() && a.GetBorderWidths() == b.GetBorderWidths() &&
+-		a.GetBorderRadius() == b.GetBorderRadius();
++		a.GetBorderRadius() == b.GetBorderRadius() && a.GetBorderRadiusY() == b.GetBorderRadiusY() && a.GetBorderStyles() == b.GetBorderStyles() &&
++		a.GetDpRatio() == b.GetDpRatio();
+ }
+ inline bool operator!=(const RenderBox& a, const RenderBox& b)
+ {
+ 	return !(a == b);
+ }
++
+ } // namespace Rml
+diff --git a/Include/RmlUi/Core/StyleSheet.h b/Include/RmlUi/Core/StyleSheet.h
+index 4dc6e32..bb8be4a 100644
+--- a/Include/RmlUi/Core/StyleSheet.h
++++ b/Include/RmlUi/Core/StyleSheet.h
+@@ -37,6 +37,9 @@ public:
+ 	/// Builds the node index for a combined style sheet.
+ 	void BuildNodeIndex();
+ 
++	/// [Skinz] Returns true if a '::before' (which = 0) or '::after' (which = 1) rule applies to the given element.
++	bool HasPseudoElementRule(const Element* element, int which) const;
++
+ 	/// Returns the named @decorator, or null if it does not exist.
+ 	const NamedDecorator* GetNamedDecorator(const String& name) const;
+ 
+@@ -82,6 +85,9 @@ private:
+ 	// Map of all styled nodes, that is, they have one or more properties.
+ 	StyleSheetIndex styled_node_index;
+ 
++	// [Skinz] The nodes whose '::before' / '::after' children carry properties.
++	Vector<const StyleSheetNode*> pseudo_element_parents[2];
++
+ 	// Index of node sets to element definitions.
+ 	using ElementDefinitionCache = UnorderedMap<StyleSheetIndex::NodeList, SharedPtr<const ElementDefinition>>;
+ 	mutable ElementDefinitionCache node_cache;
+diff --git a/Include/RmlUi/Core/StyleSheetTypes.h b/Include/RmlUi/Core/StyleSheetTypes.h
+index f59b1a3..07f99de 100644
+--- a/Include/RmlUi/Core/StyleSheetTypes.h
++++ b/Include/RmlUi/Core/StyleSheetTypes.h
+@@ -30,11 +30,25 @@ struct NamedDecorator {
+ };
+ using NamedDecoratorMap = UnorderedMap<String, NamedDecorator>;
+ 
++// [Skinz] Optional CSS-style tiling of one decorator layer, written after the decorator:
++//   decorator: radial-gradient(...) <position>? [ / <size> ]? <repeat>? <paint-area>?
++// <position> is one or two lengths, percentages or left/center/right/top/bottom keywords, as 'background-position'. <size> is one or
++// two lengths, percentages or 'auto' (the paint area's size), as 'background-size'. <repeat> is repeat, repeat-x, repeat-y or no-repeat
++// (default repeat, as CSS). Without any of these the decorator fills its paint area exactly as before. Applies to 'mask-image' too.
++struct DecoratorTiling {
++	enum class Repeat : uint8_t { Repeat, RepeatX, RepeatY, NoRepeat };
++	bool enabled = false;
++	NumericValue position[2] = {NumericValue(0.f, Unit::PX), NumericValue(0.f, Unit::PX)};
++	NumericValue size[2] = {NumericValue(100.f, Unit::PERCENT), NumericValue(100.f, Unit::PERCENT)};
++	Repeat repeat = Repeat::Repeat;
++};
++
+ struct DecoratorDeclaration {
+ 	String type;
+ 	DecoratorInstancer* instancer;
+ 	PropertyDictionary properties;
+ 	BoxArea paint_area;
++	DecoratorTiling tiling; // [Skinz]
+ };
+ struct DecoratorDeclarationList {
+ 	Vector<DecoratorDeclaration> list;
+diff --git a/Include/RmlUi/Core/StyleTypes.h b/Include/RmlUi/Core/StyleTypes.h
+index fca4660..330d7e8 100644
+--- a/Include/RmlUi/Core/StyleTypes.h
++++ b/Include/RmlUi/Core/StyleTypes.h
+@@ -56,6 +56,9 @@ namespace Style {
+ 
+ 	enum class BoxSizing : uint8_t { ContentBox, BorderBox };
+ 
++	// [Skinz] Keyword order must match the 'border-*-style' registration in StyleSheetSpecification.cpp.
++	enum class BorderStyle : uint8_t { None, Hidden, Solid, Dashed, Dotted };
++
+ 	using ZIndex = NumberAuto;
+ 
+ 	using Width = LengthPercentageAuto;
+diff --git a/Source/Core/BoxShadowCache.cpp b/Source/Core/BoxShadowCache.cpp
+index 6b8155c..d7b6520 100644
+--- a/Source/Core/BoxShadowCache.cpp
++++ b/Source/Core/BoxShadowCache.cpp
+@@ -89,7 +89,8 @@ SharedPtr<BoxShadowRenderable> BoxShadowCache::GetHandle(Element* element, const
+ 		computed.border_bottom_color().ToPremultiplied(),
+ 		computed.border_left_color().ToPremultiplied(),
+ 	};
+-	const CornerSizes border_radius = computed.border_radius();
++	// [Skinz] Radii come resolved (percentages, elliptical) from the render box.
++	const CornerSizes border_radius = element->GetRenderBox(BoxArea::Border).GetBorderRadius();
+ 	BoxShadowGeometryInfo geom_info = GeometryBoxShadow::Resolve(element, border_radius, background_color, border_colors, computed.opacity());
+ 	return GetOrCreateBoxShadow(*render_manager, geom_info);
+ }
+diff --git a/Source/Core/ComputedValues.cpp b/Source/Core/ComputedValues.cpp
+index 3a4892b..0b59767 100644
+--- a/Source/Core/ComputedValues.cpp
++++ b/Source/Core/ComputedValues.cpp
+@@ -1,5 +1,6 @@
+ #include "../../Include/RmlUi/Core/ComputedValues.h"
+ #include "../../Include/RmlUi/Core/Element.h"
++#include "../../Include/RmlUi/Core/Math.h"
+ #include "ComputeProperty.h"
+ #include "ElementStyle.h"
+ 
+@@ -74,4 +75,15 @@ float ResolveValueOr(Style::LengthPercentage length, float base_value, float def
+ 	return default_value;
+ }
+ 
++void ResolveBorderRadii(const Style::ComputedValues& computed, Vector2f border_box_size, CornerSizes& out_radii_x, CornerSizes& out_radii_y)
++{
++	const Array<Style::LengthPercentage, 4> rx = computed.border_radius_x();
++	const Array<Style::LengthPercentage, 4> ry = computed.border_radius_y();
++	for (int i = 0; i < 4; i++)
++	{
++		out_radii_x[i] = Math::Max(ResolveValue(rx[i], border_box_size.x), 0.f);
++		out_radii_y[i] = Math::Max(ResolveValue(ry[i], border_box_size.y), 0.f);
++	}
++}
++
+ } // namespace Rml
+diff --git a/Source/Core/Element.cpp b/Source/Core/Element.cpp
+index fa087f9..72132e9 100644
+--- a/Source/Core/Element.cpp
++++ b/Source/Core/Element.cpp
+@@ -5,6 +5,7 @@
+ #include "../../Include/RmlUi/Core/ElementDocument.h"
+ #include "../../Include/RmlUi/Core/ElementInstancer.h"
+ #include "../../Include/RmlUi/Core/ElementScroll.h"
++#include "../../Include/RmlUi/Core/ElementText.h"
+ #include "../../Include/RmlUi/Core/ElementUtilities.h"
+ #include "../../Include/RmlUi/Core/Factory.h"
+ #include "../../Include/RmlUi/Core/Math.h"
+@@ -36,6 +37,7 @@
+ #include "TransformUtilities.h"
+ #include "XMLParseTools.h"
+ #include <algorithm>
++#include <cctype>
+ #include <cmath>
+ 
+ namespace Rml {
+@@ -145,6 +147,10 @@ void Element::Update(float dp_ratio, Vector2f vp_dimensions)
+ 
+ 	meta->effects.InstanceEffects();
+ 
++	// [Skinz] Before the children update, so that new generated children are updated and laid out with the rest.
++	if (pseudo_element_wanted[0] || pseudo_element_wanted[1] || has_pseudo_elements)
++		UpdatePseudoElements();
++
+ 	for (size_t i = 0; i < children.size(); i++)
+ 		children[i]->Update(dp_ratio, vp_dimensions);
+ 
+@@ -485,6 +491,10 @@ RenderBox Element::GetRenderBox(BoxArea fill_area, int index)
+ 	RMLUI_ASSERTMSG(fill_area >= BoxArea::Border && fill_area <= BoxArea::Content,
+ 		"Render box can only be generated with fill area of border, padding or content.");
+ 
++	// [Skinz] A tiled decorator generating its data sees one tile.
++	if (const RenderBox* override_box = ElementEffects::GetRenderBoxOverride(this))
++		return *override_box;
++
+ 	UpdateAbsoluteOffsetAndRenderBoxData();
+ 
+ 	struct BoxReference {
+@@ -520,7 +530,16 @@ RenderBox Element::GetRenderBox(BoxArea fill_area, int index)
+ 	case BoxArea::Auto: RMLUI_ERROR;
+ 	}
+ 
+-	return RenderBox{inner_size, box.offset, edge_sizes, meta->computed_values.border_radius()};
++	// [Skinz] Percentage and elliptical radii resolve against the border box; border styles and the dp ratio drive dash patterns.
++	const ComputedValues& computed = meta->computed_values;
++	CornerSizes radii_x, radii_y;
++	ResolveBorderRadii(computed, box.padding_size + box.box.GetFrameSize(BoxArea::Border), radii_x, radii_y);
++	const BorderStyles border_styles = {computed.border_top_style(), computed.border_right_style(), computed.border_bottom_style(),
++		computed.border_left_style()};
++	RenderBox render_box{inner_size, box.offset, edge_sizes, radii_x, radii_y, border_styles};
++	if (Context* context = GetContext())
++		render_box.SetDpRatio(context->GetDensityIndependentPixelRatio());
++	return render_box;
+ }
+ 
+ int Element::GetNumBoxes()
+@@ -1155,10 +1174,147 @@ void Element::GetInnerRML(String& content) const
+ {
+ 	for (int i = 0; i < GetNumChildren(); i++)
+ 	{
++		if (children[i]->IsPseudoElement()) // [Skinz] Generated content is not markup.
++			continue;
+ 		children[i]->GetRML(content);
+ 	}
+ }
+ 
++bool Element::IsPseudoElement() const
++{
++	return tag.size() > 2 && tag[0] == ':' && tag[1] == ':';
++}
++
++void Element::SetPseudoElementsWanted(bool before, bool after)
++{
++	pseudo_element_wanted[0] = before;
++	pseudo_element_wanted[1] = after;
++}
++
++void Element::UpdatePseudoElements()
++{
++	// Find the generated children; normally the first and the last DOM child.
++	static const String pseudo_tags[2] = {"::before", "::after"};
++	Element* existing[2] = {nullptr, nullptr};
++	const int num_dom_children = GetNumChildren();
++	for (int i = 0; i < num_dom_children; i++)
++	{
++		Element* child = children[i].get();
++		for (int which = 0; which < 2; which++)
++		{
++			if (!existing[which] && child->tag == pseudo_tags[which])
++				existing[which] = child;
++		}
++	}
++
++	for (int which = 0; which < 2; which++)
++	{
++		Element* child = existing[which];
++		if (!pseudo_element_wanted[which])
++		{
++			if (child)
++				RemoveChild(child);
++			continue;
++		}
++
++		const int num_children = GetNumChildren();
++		const bool in_place = child && (which == 0 ? children[0].get() == child : children[num_children - 1].get() == child);
++		if (in_place)
++			continue;
++
++		ElementPtr element = (child ? RemoveChild(child) : Factory::InstanceElement(this, "*", pseudo_tags[which], XMLAttributes()));
++		if (!element)
++			continue;
++		if (which == 0 && GetNumChildren() > 0)
++			InsertBefore(std::move(element), GetChild(0));
++		else
++			AppendChild(std::move(element));
++	}
++
++	has_pseudo_elements = (pseudo_element_wanted[0] || pseudo_element_wanted[1]);
++}
++
++// Decodes CSS escapes in a 'content' string: a backslash and 1-6 hex digits (plus one optional space), or a backslash and any other character.
++static String DecodeCssEscapes(const String& value)
++{
++	String result;
++	result.reserve(value.size());
++	for (size_t i = 0; i < value.size(); i++)
++	{
++		if (value[i] != '\\' || i + 1 >= value.size())
++		{
++			result += value[i];
++			continue;
++		}
++		size_t j = i + 1;
++		uint32_t code = 0;
++		int digits = 0;
++		while (j < value.size() && digits < 6 && std::isxdigit((unsigned char)value[j]))
++		{
++			const char c = value[j];
++			code = code * 16 + uint32_t(c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10);
++			j++;
++			digits++;
++		}
++		if (digits == 0)
++		{
++			result += value[j];
++			i = j;
++			continue;
++		}
++		if (j < value.size() && (value[j] == ' ' || value[j] == '\t' || value[j] == '\n'))
++			j++;
++		if (code == 0 || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF))
++			code = 0xFFFD;
++		result += StringUtilities::ToUTF8(Character(code));
++		i = j - 1;
++	}
++	return result;
++}
++
++void Element::UpdatePseudoElementContent()
++{
++	// 'content: none | normal' generates no box (ElementStyle computes 'display: none'); a string generates its text.
++	const Property* property = meta->style.GetLocalPropertyWithResolvedVariables(PropertyId::Content);
++	const bool generate = (property && property->unit == Unit::STRING);
++	String value = (generate ? property->Get<String>() : String());
++
++	// RmlUi parses a var()-substituted value directly with the property's parser, which keeps the quotes that a literal string loses
++	// during tokenization; strip them here.
++	const Property* specified = meta->style.GetLocalProperty(PropertyId::Content);
++	if (specified && specified->unit == Unit::VAR_EXPRESSION)
++	{
++		value = StringUtilities::StripWhitespace(value);
++		if (value.size() >= 2 && (value.front() == '"' || value.front() == '\'') && value.back() == value.front())
++			value = value.substr(1, value.size() - 2);
++	}
++	const String text = DecodeCssEscapes(value);
++
++	Element* text_child = nullptr;
++	for (int i = GetNumChildren() - 1; i >= 0; i--)
++	{
++		Element* child = GetChild(i);
++		if (!text_child && child->GetTagName() == "#text")
++			text_child = child;
++		else
++			RemoveChild(child);
++	}
++
++	if (text.empty())
++	{
++		if (text_child)
++			RemoveChild(text_child);
++	}
++	else if (text_child)
++	{
++		static_cast<ElementText*>(text_child)->SetText(text);
++	}
++	else if (ElementDocument* document = GetOwnerDocument())
++	{
++		AppendChild(document->CreateTextNode(text));
++	}
++}
++
+ String Element::GetInnerRML() const
+ {
+ 	String result;
+@@ -1809,6 +1965,10 @@ void Element::OnAttributeChange(const ElementAttributes& changed_attributes)
+ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
+ {
+ 	RMLUI_ZoneScoped;
++
++	// [Skinz] A generated ::before / ::after child takes its text from 'content'.
++	if (changed_properties.Contains(PropertyId::Content) && IsPseudoElement())
++		UpdatePseudoElementContent();
+ 	const bool top_right_bottom_left_changed = (           //
+ 		changed_properties.Contains(PropertyId::Top) ||    //
+ 		changed_properties.Contains(PropertyId::Right) ||  //
+@@ -1870,11 +2030,21 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
+ 		}
+ 	}
+ 
+-	const bool border_radius_changed = (                                    //
+-		changed_properties.Contains(PropertyId::BorderTopLeftRadius) ||     //
+-		changed_properties.Contains(PropertyId::BorderTopRightRadius) ||    //
+-		changed_properties.Contains(PropertyId::BorderBottomRightRadius) || //
+-		changed_properties.Contains(PropertyId::BorderBottomLeftRadius)     //
++	const bool border_radius_changed = (                                     //
++		changed_properties.Contains(PropertyId::BorderTopLeftRadius) ||      //
++		changed_properties.Contains(PropertyId::BorderTopRightRadius) ||     //
++		changed_properties.Contains(PropertyId::BorderBottomRightRadius) ||  //
++		changed_properties.Contains(PropertyId::BorderBottomLeftRadius) ||   //
++		changed_properties.Contains(PropertyId::BorderTopLeftRadiusY) ||     // [Skinz]
++		changed_properties.Contains(PropertyId::BorderTopRightRadiusY) ||    //
++		changed_properties.Contains(PropertyId::BorderBottomRightRadiusY) || //
++		changed_properties.Contains(PropertyId::BorderBottomLeftRadiusY)     //
++	);
++	const bool border_style_changed = (                                //
++		changed_properties.Contains(PropertyId::BorderTopStyle) ||     // [Skinz]
++		changed_properties.Contains(PropertyId::BorderRightStyle) ||   //
++		changed_properties.Contains(PropertyId::BorderBottomStyle) ||  //
++		changed_properties.Contains(PropertyId::BorderLeftStyle)       //
+ 	);
+ 	const bool filter_or_mask_changed = (changed_properties.Contains(PropertyId::Filter) || changed_properties.Contains(PropertyId::BackdropFilter) ||
+ 		changed_properties.Contains(PropertyId::MaskImage));
+@@ -1924,7 +2094,7 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
+ 	}
+ 
+ 	// Dirty the border if it's changed.
+-	if (border_radius_changed ||                                      //
++	if (border_radius_changed || border_style_changed ||              //
+ 		changed_properties.Contains(PropertyId::BorderTopWidth) ||    //
+ 		changed_properties.Contains(PropertyId::BorderRightWidth) ||  //
+ 		changed_properties.Contains(PropertyId::BorderBottomWidth) || //
+diff --git a/Source/Core/ElementEffects.cpp b/Source/Core/ElementEffects.cpp
+index bac382b..91924a9 100644
+--- a/Source/Core/ElementEffects.cpp
++++ b/Source/Core/ElementEffects.cpp
+@@ -5,12 +5,25 @@
+ #include "../../Include/RmlUi/Core/ElementDocument.h"
+ #include "../../Include/RmlUi/Core/ElementUtilities.h"
+ #include "../../Include/RmlUi/Core/Filter.h"
++#include "../../Include/RmlUi/Core/Math.h"
++#include "../../Include/RmlUi/Core/MeshUtilities.h"
++#include "../../Include/RmlUi/Core/RenderManager.h"
+ #include "../../Include/RmlUi/Core/Profiling.h"
+ #include "../../Include/RmlUi/Core/StyleSheet.h"
+ #include "ElementStyle.h"
++#include <cmath>
+ 
+ namespace Rml {
+ 
++// [Skinz] See GetRenderBoxOverride().
++static const Element* render_box_override_element = nullptr;
++static const RenderBox* render_box_override = nullptr;
++
++const RenderBox* ElementEffects::GetRenderBoxOverride(const Element* in_element)
++{
++	return (in_element == render_box_override_element ? render_box_override : nullptr);
++}
++
+ ElementEffects::ElementEffects(Element* _element) : element(_element) {}
+ 
+ ElementEffects::~ElementEffects()
+@@ -81,6 +94,7 @@ void ElementEffects::InstanceEffects()
+ 					entry.decorator_data = 0;
+ 					entry.decorator = decorator;
+ 					entry.paint_area = decorators_ptr->list[i].paint_area;
++					entry.tiling = decorators_ptr->list[i].tiling;
+ 					if (entry.paint_area == BoxArea::Auto)
+ 						entry.paint_area = (id == PropertyId::Decorator ? BoxArea::Padding : BoxArea::Border);
+ 
+@@ -135,15 +149,9 @@ void ElementEffects::ReloadEffectsData()
+ 		{
+ 			for (DecoratorEntry& decorator : *list)
+ 			{
+-				const DecoratorDataHandle old_data = decorator.decorator_data;
+-
+-				decorator.decorator_data = decorator.decorator->GenerateElementData(element, decorator.paint_area);
+-				if (!decorator.decorator_data)
++				GenerateDecoratorData(decorator);
++				if (!decorator.decorator_data && !(decorator.tiling.enabled && decorator.tile_count.x * decorator.tile_count.y == 0))
+ 					decorator_data_failed = true;
+-
+-				// Release old element data after generating new data, so that the decorator can reuse any cache.
+-				if (old_data)
+-					decorator.decorator->ReleaseElementData(old_data);
+ 			}
+ 		}
+ 
+@@ -166,6 +174,172 @@ void ElementEffects::ReloadEffectsData()
+ 	}
+ }
+ 
++void ElementEffects::GenerateDecoratorData(DecoratorEntry& entry)
++{
++	const DecoratorDataHandle old_data = entry.decorator_data;
++	entry.tile_texture = CallbackTexture(); // [Skinz] it draws the old data: drop it first
++	entry.tile_geometry = Geometry();
++
++	if (!entry.tiling.enabled)
++	{
++		entry.decorator_data = entry.decorator->GenerateElementData(element, entry.paint_area);
++	}
++	else
++	{
++		// [Skinz] Lay out the tiles over the paint area as CSS lays out a background image, then generate one tile.
++		entry.decorator_data = {};
++		entry.clip_geometry = Geometry();
++		entry.tile_count = {0, 0};
++
++		const RenderBox area = element->GetRenderBox(entry.paint_area);
++		const Vector2f fill_size = area.GetFillSize();
++		const Vector2f fill_offset = area.GetFillOffset();
++		const DecoratorTiling& tiling = entry.tiling;
++		const Vector2f tile = {element->ResolveNumericValue(tiling.size[0], fill_size.x), element->ResolveNumericValue(tiling.size[1], fill_size.y)};
++		RenderManager* render_manager = element->GetRenderManager();
++
++		if (render_manager && tile.x >= 0.5f && tile.y >= 0.5f && fill_size.x > 0.f && fill_size.y > 0.f)
++		{
++			const bool repeat[2] = {
++				tiling.repeat == DecoratorTiling::Repeat::Repeat || tiling.repeat == DecoratorTiling::Repeat::RepeatX,
++				tiling.repeat == DecoratorTiling::Repeat::Repeat || tiling.repeat == DecoratorTiling::Repeat::RepeatY,
++			};
++			for (int axis = 0; axis < 2; axis++)
++			{
++				// Percentages place the tile's own point at the area's point, as 'background-position'.
++				const NumericValue& position = tiling.position[axis];
++				const float offset = (position.unit == Unit::PERCENT ? (fill_size[axis] - tile[axis]) * position.number * 0.01f
++																	 : element->ResolveNumericValue(position, fill_size[axis]));
++				if (repeat[axis])
++				{
++					const float first = offset - std::ceil(offset / tile[axis]) * tile[axis]; // <= 0
++					entry.tile_origin[axis] = fill_offset[axis] + first;
++					entry.tile_count[axis] = Math::Max(0, int(std::ceil((fill_size[axis] - first) / tile[axis])));
++				}
++				else
++				{
++					entry.tile_origin[axis] = fill_offset[axis] + offset;
++					entry.tile_count[axis] = 1;
++				}
++			}
++			entry.tile_size = tile;
++
++			// Guard against runaway tiny tiles.
++			if (entry.tile_count.x * entry.tile_count.y > 16384)
++				entry.tile_count = {0, 0};
++
++			if (entry.tile_count.x * entry.tile_count.y > 0)
++			{
++				const RenderBox tile_box(tile, Vector2f(0.f), EdgeSizes{}, CornerSizes{});
++				render_box_override_element = element;
++				render_box_override = &tile_box;
++				entry.decorator_data = entry.decorator->GenerateElementData(element, entry.paint_area);
++				render_box_override_element = nullptr;
++				render_box_override = nullptr;
++
++				Mesh mesh;
++				MeshUtilities::GenerateBackground(mesh, area, ColourbPremultiplied(255, 255));
++				entry.clip_geometry = render_manager->MakeGeometry(std::move(mesh));
++
++				// [Skinz] More than one tile: draw the tile once into a texture and show it with one quad per cell, in a
++				// single draw, as a browser repeats a background image. Drawing the decorator once per cell cost starlight's
++				// 24dp star field 968 gradient draws.
++				const Vector2i tile_px = {int(std::ceil(tile.x - 0.01f)), int(std::ceil(tile.y - 0.01f))};
++				const Vector2i viewport = render_manager->GetViewport();
++				if (entry.decorator_data && entry.tile_count.x * entry.tile_count.y > 1 && tile_px.x <= viewport.x && tile_px.y <= viewport.y)
++				{
++					const SharedPtr<const Decorator> decorator = entry.decorator;
++					const DecoratorDataHandle data = entry.decorator_data;
++					Element* const tile_element = element;
++					entry.tile_texture = render_manager->MakeCallbackTexture(
++						[decorator, data, tile_element, tile_px](const CallbackTextureInterface& texture_interface) -> bool {
++							RenderManager& rm = texture_interface.GetRenderManager();
++							const RenderState initial_render_state = rm.GetState();
++							rm.ResetState();
++							rm.SetScissorRegion(Rectanglei::FromSize(tile_px));
++							if (rm.GetScissorRegion() != Rectanglei::FromSize(tile_px))
++							{
++								rm.SetState(initial_render_state);
++								return false;
++							}
++							rm.PushLayer();
++							// The tile's data was generated at the border-box origin: move that to the texture's corner.
++							const Vector2f offset = tile_element->GetAbsoluteOffset(BoxArea::Border);
++							const Matrix4f to_corner = Matrix4f::Translate(-offset.x, -offset.y, 0.f);
++							rm.SetTransform(&to_corner);
++							decorator->RenderElement(tile_element, data);
++							texture_interface.SaveLayerAsTexture();
++							rm.PopLayer();
++							rm.SetState(initial_render_state);
++							return true;
++						});
++
++					Mesh tiles;
++					const Vector2f uv_end = {tile.x / float(tile_px.x), tile.y / float(tile_px.y)};
++					for (int y = 0; y < entry.tile_count.y; y++)
++						for (int x = 0; x < entry.tile_count.x; x++)
++							MeshUtilities::GenerateQuad(tiles, entry.tile_origin + Vector2f(float(x) * tile.x, float(y) * tile.y), tile,
++								ColourbPremultiplied(255, 255), Vector2f(0.f), uv_end);
++					entry.tile_geometry = render_manager->MakeGeometry(std::move(tiles));
++				}
++			}
++		}
++	}
++
++	// Release old element data after generating new data, so that the decorator can reuse any cache.
++	if (old_data)
++		entry.decorator->ReleaseElementData(old_data);
++}
++
++void ElementEffects::RenderDecorator(DecoratorEntry& entry)
++{
++	if (!entry.decorator_data)
++		return;
++
++	if (!entry.tiling.enabled)
++	{
++		entry.decorator->RenderElement(element, entry.decorator_data);
++		return;
++	}
++
++	// [Skinz] Draw the one tile once per grid cell, translated, inside a clip mask of the paint area.
++	RenderManager* render_manager = element->GetRenderManager();
++	if (!render_manager || !entry.clip_geometry)
++		return;
++
++	const RenderState initial_state = render_manager->GetState();
++	const Matrix4f base_transform = initial_state.transform;
++	const bool base_is_identity = (base_transform == Matrix4f::Identity());
++
++	ClipMaskGeometryList clip_list = initial_state.clip_mask_list;
++	clip_list.push_back(ClipMaskGeometry{clip_list.empty() ? ClipMaskOperation::Set : ClipMaskOperation::Intersect, &entry.clip_geometry,
++		element->GetAbsoluteOffset(BoxArea::Border), base_is_identity ? nullptr : &base_transform});
++	render_manager->SetClipMask(std::move(clip_list));
++
++	if (entry.tile_geometry && base_is_identity)
++	{
++		// One draw: the tile's texture, once per cell.
++		entry.tile_geometry.Render(element->GetAbsoluteOffset(BoxArea::Border), entry.tile_texture);
++	}
++	else
++	{
++		// Transformed (a texture would lose detail when scaled up), or a single tile: draw the decorator once per cell.
++		for (int y = 0; y < entry.tile_count.y; y++)
++		{
++			for (int x = 0; x < entry.tile_count.x; x++)
++			{
++				const Vector2f d = entry.tile_origin + Vector2f(float(x) * entry.tile_size.x, float(y) * entry.tile_size.y);
++				const Matrix4f transform = base_transform * Matrix4f::Translate(d.x, d.y, 0.f);
++				render_manager->SetTransform(&transform);
++				entry.decorator->RenderElement(element, entry.decorator_data);
++			}
++		}
++		render_manager->SetTransform(base_is_identity ? nullptr : &base_transform);
++	}
++
++	render_manager->SetClipMask(initial_state.clip_mask_list);
++}
++
+ void ElementEffects::ReleaseEffects()
+ {
+ 	for (DecoratorEntryList* list : {&decorators, &mask_images})
+@@ -195,9 +369,7 @@ void ElementEffects::RenderEffects(RenderStage render_stage)
+ 			// Render from back to front for correct render order.
+ 			for (int i = (int)decorators.size() - 1; i >= 0; i--)
+ 			{
+-				DecoratorEntry& decorator = decorators[i];
+-				if (decorator.decorator_data)
+-					decorator.decorator->RenderElement(element, decorator.decorator_data);
++				RenderDecorator(decorators[i]); // [Skinz] tiling
+ 			}
+ 		}
+ 	}
+@@ -299,9 +471,7 @@ void ElementEffects::RenderEffects(RenderStage render_stage)
+ 
+ 				for (int i = (int)mask_images.size() - 1; i >= 0; i--)
+ 				{
+-					DecoratorEntry& mask_image = mask_images[i];
+-					if (mask_image.decorator_data)
+-						mask_image.decorator->RenderElement(element, mask_image.decorator_data);
++					RenderDecorator(mask_images[i]); // [Skinz] tiling
+ 				}
+ 				mask_image_filter = render_manager->SaveLayerAsMaskImage();
+ 				mask_image_filter.AddHandleTo(filter_handles);
+diff --git a/Source/Core/ElementEffects.h b/Source/Core/ElementEffects.h
+index d46a377..ea872cb 100644
+--- a/Source/Core/ElementEffects.h
++++ b/Source/Core/ElementEffects.h
+@@ -1,6 +1,10 @@
+ #pragma once
+ 
++#include "../../Include/RmlUi/Core/CallbackTexture.h"
+ #include "../../Include/RmlUi/Core/CompiledFilterShader.h"
++#include "../../Include/RmlUi/Core/Geometry.h"
++#include "../../Include/RmlUi/Core/RenderBox.h"
++#include "../../Include/RmlUi/Core/StyleSheetTypes.h"
+ #include "../../Include/RmlUi/Core/Types.h"
+ 
+ namespace Rml {
+@@ -29,6 +33,10 @@ public:
+ 	// Mark the element data of effects as dirty.
+ 	void DirtyEffectsData();
+ 
++	// [Skinz] While a tiled decorator generates its element data, the element's render box is that of one tile, so that every decorator
++	// type tiles without changes of its own. Returns null for any other element, or outside that call.
++	static const RenderBox* GetRenderBoxOverride(const Element* element);
++
+ private:
+ 	// Releases existing element data of effects, and regenerates it.
+ 	void ReloadEffectsData();
+@@ -39,7 +47,22 @@ private:
+ 		SharedPtr<const Decorator> decorator;
+ 		DecoratorDataHandle decorator_data;
+ 		BoxArea paint_area;
++
++		// [Skinz] Tiling: one tile's data is generated at the border-box origin and drawn once per tile, translated, clipped to the
++		// paint area (with its rounded corners).
++		DecoratorTiling tiling;
++		Vector2f tile_size, tile_origin; // origin relative to the border box
++		Vector2i tile_count;
++		Geometry clip_geometry;
++		// [Skinz] More than one tile: the tile is drawn once into tile_texture, and tile_geometry holds one quad per cell,
++		// shown in one draw. Empty when the tile can't be a texture; then the tile is drawn once per cell.
++		CallbackTexture tile_texture;
++		Geometry tile_geometry;
+ 	};
++
++	// [Skinz] Generates or renders one decorator, tiled when it asks for it.
++	void GenerateDecoratorData(DecoratorEntry& entry);
++	void RenderDecorator(DecoratorEntry& entry);
+ 	using DecoratorEntryList = Vector<DecoratorEntry>;
+ 
+ 	struct FilterEntry {
+diff --git a/Source/Core/ElementStyle.cpp b/Source/Core/ElementStyle.cpp
+index 412f9ba..27e3504 100644
+--- a/Source/Core/ElementStyle.cpp
++++ b/Source/Core/ElementStyle.cpp
+@@ -455,6 +455,10 @@ void ElementStyle::UpdateDefinition()
+ 	if (const StyleSheet* style_sheet = element->GetStyleSheet())
+ 	{
+ 		new_definition = style_sheet->GetElementDefinition(element);
++
++		// [Skinz] Do '::before' / '::after' rules apply to this element? Generated and text elements never have their own.
++		if (!element->IsPseudoElement() && element->GetTagName() != "#text")
++			element->SetPseudoElementsWanted(style_sheet->HasPseudoElementRule(element, 0), style_sheet->HasPseudoElementRule(element, 1));
+ 	}
+ 
+ 	// Switch the property definitions if the definition has changed.
+@@ -992,6 +996,27 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
+ 		ComputeValue(values, dp_ratio, vp_dimensions, font_size, document_font_size, dirty_font_face_handle, id, property);
+ 	}
+ 
++	// [Skinz] A generated ::before / ::after child without string 'content' generates no box.
++	if (element->IsPseudoElement())
++	{
++		const Property* content = GetLocalPropertyWithResolvedVariables(PropertyId::Content);
++		if (!content || content->unit != Unit::STRING)
++			values.display(Style::Display::None);
++	}
++
++	// [Skinz] CSS: a border whose style is 'none' or 'hidden' has a computed width of 0.
++	{
++		auto no_border = [](Style::BorderStyle style) { return style == Style::BorderStyle::None || style == Style::BorderStyle::Hidden; };
++		if (no_border(values.border_top_style()))
++			values.border_top_width(0);
++		if (no_border(values.border_right_style()))
++			values.border_right_width(0);
++		if (no_border(values.border_bottom_style()))
++			values.border_bottom_width(0);
++		if (no_border(values.border_left_style()))
++			values.border_left_width(0);
++	}
++
+ 	// The font-face handle is nulled when local font properties are set. In that case we need to retrieve a new handle.
+ 	if (dirty_font_face_handle)
+ 	{
+@@ -1109,17 +1134,56 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
+ 		values.border_left_color(p->Get<Colourb>());
+ 		break;
+ 
++	// [Skinz] Border styles; 'none' and 'hidden' zero the width after all properties are computed, see ComputeValues().
++	case PropertyId::BorderTopStyle:
++		values.border_top_style((BorderStyle)p->Get<int>());
++		break;
++	case PropertyId::BorderRightStyle:
++		values.border_right_style((BorderStyle)p->Get<int>());
++		break;
++	case PropertyId::BorderBottomStyle:
++		values.border_bottom_style((BorderStyle)p->Get<int>());
++		break;
++	case PropertyId::BorderLeftStyle:
++		values.border_left_style((BorderStyle)p->Get<int>());
++		break;
++
++	// [Skinz] Radii keep their percentages; they resolve against the border box when the render box is built.
+ 	case PropertyId::BorderTopLeftRadius:
+-		values.border_top_left_radius(ComputeLength(p->GetNumericValue(), font_size, document_font_size, dp_ratio, vp_dimensions));
++		values.border_top_left_radius_x(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
+ 		break;
+ 	case PropertyId::BorderTopRightRadius:
+-		values.border_top_right_radius(ComputeLength(p->GetNumericValue(), font_size, document_font_size, dp_ratio, vp_dimensions));
++		values.border_top_right_radius_x(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
+ 		break;
+ 	case PropertyId::BorderBottomRightRadius:
+-		values.border_bottom_right_radius(ComputeLength(p->GetNumericValue(), font_size, document_font_size, dp_ratio, vp_dimensions));
++		values.border_bottom_right_radius_x(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
+ 		break;
+ 	case PropertyId::BorderBottomLeftRadius:
+-		values.border_bottom_left_radius(ComputeLength(p->GetNumericValue(), font_size, document_font_size, dp_ratio, vp_dimensions));
++		values.border_bottom_left_radius_x(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
++		break;
++	case PropertyId::BorderTopLeftRadiusY:
++		values.border_top_left_radius_y(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
++		break;
++	case PropertyId::BorderTopRightRadiusY:
++		values.border_top_right_radius_y(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
++		break;
++	case PropertyId::BorderBottomRightRadiusY:
++		values.border_bottom_right_radius_y(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
++		break;
++	case PropertyId::BorderBottomLeftRadiusY:
++		values.border_bottom_left_radius_y(ComputeLengthPercentage(p, font_size, document_font_size, dp_ratio, vp_dimensions));
++		break;
++
++	case PropertyId::AspectRatio:
++		if (p->unit == Unit::RATIO)
++		{
++			const Vector2f ratio = p->Get<Vector2f>();
++			values.aspect_ratio(ratio.x > 0.f && ratio.y > 0.f ? ratio.x / ratio.y : 0.f);
++		}
++		else if (p->unit == Unit::NUMBER)
++			values.aspect_ratio(Math::Max(p->Get<float>(), 0.f));
++		else
++			values.aspect_ratio(0.f); // auto
+ 		break;
+ 
+ 	case PropertyId::Display:
+@@ -1355,6 +1419,7 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
+ 	// Unhandled properties. Must be manually retrieved with 'GetProperty()'.
+ 	case PropertyId::FillImage:
+ 	case PropertyId::CaretColor:
++	case PropertyId::Content: // [Skinz] Read by the pseudo-element code.
+ 		break;
+ 	// Invalid properties
+ 	case PropertyId::Invalid:
+diff --git a/Source/Core/FontEngineDefault/EmojiPresentation.h b/Source/Core/FontEngineDefault/EmojiPresentation.h
+new file mode 100644
+index 0000000..21b32c7
+--- /dev/null
++++ b/Source/Core/FontEngineDefault/EmojiPresentation.h
+@@ -0,0 +1,117 @@
++// GENERATED by Skinz tools/gen_emoji_presentation.py from Windows ICU (Unicode 15.1) -- do not edit.
++// Code points with Emoji_Presentation=Yes: drawn as colour emoji by default.
++#pragma once
++
++namespace Rml {
++namespace EmojiPresentation {
++
++struct Range { char32_t first, last; };
++
++static const Range ranges[] = {
++	{0x0231A, 0x0231B},
++	{0x023E9, 0x023EC},
++	{0x023F0, 0x023F0},
++	{0x023F3, 0x023F3},
++	{0x025FD, 0x025FE},
++	{0x02614, 0x02615},
++	{0x02648, 0x02653},
++	{0x0267F, 0x0267F},
++	{0x02693, 0x02693},
++	{0x026A1, 0x026A1},
++	{0x026AA, 0x026AB},
++	{0x026BD, 0x026BE},
++	{0x026C4, 0x026C5},
++	{0x026CE, 0x026CE},
++	{0x026D4, 0x026D4},
++	{0x026EA, 0x026EA},
++	{0x026F2, 0x026F3},
++	{0x026F5, 0x026F5},
++	{0x026FA, 0x026FA},
++	{0x026FD, 0x026FD},
++	{0x02705, 0x02705},
++	{0x0270A, 0x0270B},
++	{0x02728, 0x02728},
++	{0x0274C, 0x0274C},
++	{0x0274E, 0x0274E},
++	{0x02753, 0x02755},
++	{0x02757, 0x02757},
++	{0x02795, 0x02797},
++	{0x027B0, 0x027B0},
++	{0x027BF, 0x027BF},
++	{0x02B1B, 0x02B1C},
++	{0x02B50, 0x02B50},
++	{0x02B55, 0x02B55},
++	{0x1F004, 0x1F004},
++	{0x1F0CF, 0x1F0CF},
++	{0x1F18E, 0x1F18E},
++	{0x1F191, 0x1F19A},
++	{0x1F1E6, 0x1F1FF},
++	{0x1F201, 0x1F201},
++	{0x1F21A, 0x1F21A},
++	{0x1F22F, 0x1F22F},
++	{0x1F232, 0x1F236},
++	{0x1F238, 0x1F23A},
++	{0x1F250, 0x1F251},
++	{0x1F300, 0x1F320},
++	{0x1F32D, 0x1F335},
++	{0x1F337, 0x1F37C},
++	{0x1F37E, 0x1F393},
++	{0x1F3A0, 0x1F3CA},
++	{0x1F3CF, 0x1F3D3},
++	{0x1F3E0, 0x1F3F0},
++	{0x1F3F4, 0x1F3F4},
++	{0x1F3F8, 0x1F43E},
++	{0x1F440, 0x1F440},
++	{0x1F442, 0x1F4FC},
++	{0x1F4FF, 0x1F53D},
++	{0x1F54B, 0x1F54E},
++	{0x1F550, 0x1F567},
++	{0x1F57A, 0x1F57A},
++	{0x1F595, 0x1F596},
++	{0x1F5A4, 0x1F5A4},
++	{0x1F5FB, 0x1F64F},
++	{0x1F680, 0x1F6C5},
++	{0x1F6CC, 0x1F6CC},
++	{0x1F6D0, 0x1F6D2},
++	{0x1F6D5, 0x1F6D7},
++	{0x1F6DC, 0x1F6DF},
++	{0x1F6EB, 0x1F6EC},
++	{0x1F6F4, 0x1F6FC},
++	{0x1F7E0, 0x1F7EB},
++	{0x1F7F0, 0x1F7F0},
++	{0x1F90C, 0x1F93A},
++	{0x1F93C, 0x1F945},
++	{0x1F947, 0x1F9FF},
++	{0x1FA70, 0x1FA7C},
++	{0x1FA80, 0x1FA88},
++	{0x1FA90, 0x1FABD},
++	{0x1FABF, 0x1FAC5},
++	{0x1FACE, 0x1FADB},
++	{0x1FAE0, 0x1FAE8},
++	{0x1FAF0, 0x1FAF8},
++};
++
++inline bool IsEmojiPresentation(char32_t c)
++{
++	int lo = 0, hi = int(sizeof(ranges) / sizeof(ranges[0])) - 1;
++	while (lo <= hi)
++	{
++		const int mid = (lo + hi) / 2;
++		if (c < ranges[mid].first)
++			hi = mid - 1;
++		else if (c > ranges[mid].last)
++			lo = mid + 1;
++		else
++			return true;
++	}
++	return false;
++}
++
++// Variation selectors (VS1-16, VS17-256) carry no glyph of their own.
++inline bool IsVariationSelector(char32_t c)
++{
++	return (c >= 0xFE00 && c <= 0xFE0F) || (c >= 0xE0100 && c <= 0xE01EF);
++}
++
++} // namespace EmojiPresentation
++} // namespace Rml
+diff --git a/Source/Core/FontEngineDefault/FontFaceHandleDefault.cpp b/Source/Core/FontEngineDefault/FontFaceHandleDefault.cpp
+index 7be3327..8ef9720 100644
+--- a/Source/Core/FontEngineDefault/FontFaceHandleDefault.cpp
++++ b/Source/Core/FontEngineDefault/FontFaceHandleDefault.cpp
+@@ -3,6 +3,7 @@
+ #include "../../../Include/RmlUi/Core/StringUtilities.h"
+ #include "../../../Include/RmlUi/Core/StyleTypes.h"
+ #include "../TextureLayout.h"
++#include "EmojiPresentation.h"
+ #include "FontFaceLayer.h"
+ #include "FontProvider.h"
+ #include "FreeTypeInterface.h"
+@@ -275,6 +276,11 @@ int FontFaceHandleDefault::GetVersion() const
+ 	return version;
+ }
+ 
++bool FontFaceHandleDefault::IsColorFace() const
++{
++	return FreeType::HasColorGlyphs(ft_face);
++}
++
+ bool FontFaceHandleDefault::AppendGlyph(Character character)
+ {
+ 	bool result = FreeType::AppendGlyph(ft_face, metrics.size, character, glyphs);
+@@ -346,6 +352,10 @@ const FontGlyph* FontFaceHandleDefault::GetOrAppendGlyph(Character& character, b
+ 	if ((char32_t)character < (char32_t)' ')
+ 		return nullptr;
+ 
++	// [Skinz] Variation selectors have no glyph of their own; skip them rather than drawing the replacement box.
++	if (EmojiPresentation::IsVariationSelector((char32_t)character))
++		return nullptr;
++
+ 	auto it_glyph = glyphs.find(character);
+ 	if (it_glyph == glyphs.end())
+ 	{
+@@ -364,22 +374,31 @@ const FontGlyph* FontFaceHandleDefault::GetOrAppendGlyph(Character& character, b
+ 		}
+ 		else if (look_in_fallback_fonts)
+ 		{
++			// [Skinz] Fallback order follows the character's default presentation, as browsers do: code points with
++			// Emoji_Presentation=Yes look in colour (emoji) faces first, all others look in plain faces first. Within each
++			// group the faces keep their load order.
++			const bool prefer_color = EmojiPresentation::IsEmojiPresentation((char32_t)character);
+ 			const int num_fallback_faces = FontProvider::CountFallbackFontFaces();
+-			for (int i = 0; i < num_fallback_faces; i++)
++			for (int pass = 0; pass < 2 && it_glyph == glyphs.end(); pass++)
+ 			{
+-				FontFaceHandleDefault* fallback_face = FontProvider::GetFallbackFontFace(i, metrics.size);
+-				if (!fallback_face || fallback_face == this)
+-					continue;
+-
+-				const FontGlyph* glyph = fallback_face->GetOrAppendGlyph(character, false);
+-				if (glyph)
++				for (int i = 0; i < num_fallback_faces; i++)
+ 				{
+-					// Insert the new glyph into our own set of glyphs
+-					auto pair = glyphs.emplace(character, glyph->WeakCopy());
+-					it_glyph = pair.first;
+-					if (pair.second)
+-						is_layers_dirty = true;
+-					break;
++					FontFaceHandleDefault* fallback_face = FontProvider::GetFallbackFontFace(i, metrics.size);
++					if (!fallback_face || fallback_face == this)
++						continue;
++					if ((fallback_face->IsColorFace() == prefer_color) != (pass == 0))
++						continue;
++
++					const FontGlyph* glyph = fallback_face->GetOrAppendGlyph(character, false);
++					if (glyph)
++					{
++						// Insert the new glyph into our own set of glyphs
++						auto pair = glyphs.emplace(character, glyph->WeakCopy());
++						it_glyph = pair.first;
++						if (pair.second)
++							is_layers_dirty = true;
++						break;
++					}
+ 				}
+ 			}
+ 
+diff --git a/Source/Core/FontEngineDefault/FontFaceHandleDefault.h b/Source/Core/FontEngineDefault/FontFaceHandleDefault.h
+index cf05181..1b1a494 100644
+--- a/Source/Core/FontEngineDefault/FontFaceHandleDefault.h
++++ b/Source/Core/FontEngineDefault/FontFaceHandleDefault.h
+@@ -61,6 +61,9 @@ public:
+ 	/// Version is changed whenever the layers are dirtied, requiring regeneration of string geometry.
+ 	int GetVersion() const;
+ 
++	/// [Skinz] True if this face carries colour glyphs (an emoji font).
++	bool IsColorFace() const;
++
+ private:
+ 	// Build and append glyph to 'glyphs'
+ 	bool AppendGlyph(Character character);
+diff --git a/Source/Core/FontEngineDefault/FreeTypeInterface.cpp b/Source/Core/FontEngineDefault/FreeTypeInterface.cpp
+index a46ce1d..bf10ba2 100644
+--- a/Source/Core/FontEngineDefault/FreeTypeInterface.cpp
++++ b/Source/Core/FontEngineDefault/FreeTypeInterface.cpp
+@@ -245,6 +245,13 @@ bool FreeType::HasKerning(FontFaceHandleFreetype face)
+ 	return FT_HAS_KERNING(ft_face);
+ }
+ 
++bool FreeType::HasColorGlyphs(FontFaceHandleFreetype face)
++{
++	FT_Face ft_face = (FT_Face)face;
++
++	return ft_face && FT_HAS_COLOR(ft_face);
++}
++
+ static void BuildGlyphMap(FT_Face ft_face, int size, FontGlyphMap& glyphs, const float bitmap_scaling_factor, const bool load_default_glyphs)
+ {
+ 	if (load_default_glyphs)
+diff --git a/Source/Core/FontEngineDefault/FreeTypeInterface.h b/Source/Core/FontEngineDefault/FreeTypeInterface.h
+index 68a3a72..5cb65d5 100644
+--- a/Source/Core/FontEngineDefault/FreeTypeInterface.h
++++ b/Source/Core/FontEngineDefault/FreeTypeInterface.h
+@@ -37,5 +37,8 @@ namespace FreeType {
+ 	// Returns true if the font face has kerning.
+ 	bool HasKerning(FontFaceHandleFreetype face);
+ 
++	// [Skinz] Returns true if the font face carries colour glyphs (COLR/CPAL, sbix, CBDT).
++	bool HasColorGlyphs(FontFaceHandleFreetype face);
++
+ } // namespace FreeType
+ } // namespace Rml
+diff --git a/Source/Core/GeometryBackgroundBorder.cpp b/Source/Core/GeometryBackgroundBorder.cpp
+index 6106b49..163dca1 100644
+--- a/Source/Core/GeometryBackgroundBorder.cpp
++++ b/Source/Core/GeometryBackgroundBorder.cpp
+@@ -10,6 +10,12 @@ GeometryBackgroundBorder::GeometryBackgroundBorder(Vector<Vertex>& vertices, Vec
+ 
+ BorderMetrics GeometryBackgroundBorder::ComputeBorderMetrics(Vector2f outer_position, EdgeSizes edge_sizes, Vector2f inner_size,
+ 	CornerSizes outer_radii_def)
++{
++	return ComputeBorderMetrics(outer_position, edge_sizes, inner_size, outer_radii_def, outer_radii_def);
++}
++
++BorderMetrics GeometryBackgroundBorder::ComputeBorderMetrics(Vector2f outer_position, EdgeSizes edge_sizes, Vector2f inner_size,
++	CornerSizes outer_radii_x_def, CornerSizes outer_radii_y_def)
+ {
+ 	BorderMetrics metrics = {};
+ 
+@@ -34,24 +40,37 @@ BorderMetrics GeometryBackgroundBorder::ComputeBorderMetrics(Vector2f outer_posi
+ 
+ 	// -- For curved borders, find the positions to draw ellipses around, and the scaled outer and inner radii --
+ 
+-	const float sum_radius = (outer_radii_def[TOP_LEFT] + outer_radii_def[TOP_RIGHT] + outer_radii_def[BOTTOM_RIGHT] + outer_radii_def[BOTTOM_LEFT]);
++	CornerSizes rx = outer_radii_x_def, ry = outer_radii_y_def;
++	float sum_radius = 0.f;
++	for (int corner = 0; corner < 4; corner++)
++	{
++		// [Skinz] CSS: a corner with either radius zero is square.
++		if (rx[corner] <= 0.f || ry[corner] <= 0.f)
++			rx[corner] = ry[corner] = 0.f;
++		sum_radius += rx[corner] + ry[corner];
++	}
+ 	const bool has_radius = (sum_radius > 1.f);
+ 
+ 	if (has_radius)
+ 	{
+-		auto& outer_radii = metrics.outer_radii;
+-		outer_radii = outer_radii_def;
+-
+ 		// Scale the radii such that we have no overlapping curves.
++		// [Skinz] Scaled against the border box (CSS Backgrounds 3, 'corner overlap'), horizontal radii by the width and vertical radii by the
++		// height. Stock RmlUi scaled circular radii against the fill area, so a padding-box fill got smaller corners than its own clip and
++		// shadow geometry.
+ 		float scale_factor = FLT_MAX;
+-		scale_factor = Math::Min(scale_factor, inner_size.x / (outer_radii[TOP_LEFT] + outer_radii[TOP_RIGHT]));       // Top
+-		scale_factor = Math::Min(scale_factor, inner_size.y / (outer_radii[TOP_RIGHT] + outer_radii[BOTTOM_RIGHT]));   // Right
+-		scale_factor = Math::Min(scale_factor, inner_size.x / (outer_radii[BOTTOM_RIGHT] + outer_radii[BOTTOM_LEFT])); // Bottom
+-		scale_factor = Math::Min(scale_factor, inner_size.y / (outer_radii[BOTTOM_LEFT] + outer_radii[TOP_LEFT]));     // Left
++		auto limit = [&scale_factor](float side, float a, float b) {
++			if (a + b > 0.f)
++				scale_factor = Math::Min(scale_factor, side / (a + b));
++		};
++		limit(outer_size.x, rx[TOP_LEFT], rx[TOP_RIGHT]);       // Top
++		limit(outer_size.y, ry[TOP_RIGHT], ry[BOTTOM_RIGHT]);   // Right
++		limit(outer_size.x, rx[BOTTOM_RIGHT], rx[BOTTOM_LEFT]); // Bottom
++		limit(outer_size.y, ry[BOTTOM_LEFT], ry[TOP_LEFT]);     // Left
+ 		scale_factor = Math::Min(1.0f, scale_factor);
+ 
+-		for (float& radius : outer_radii)
+-			radius = Math::Round(radius * scale_factor);
++		auto& outer_radii = metrics.outer_radii;
++		for (int corner = 0; corner < 4; corner++)
++			outer_radii[corner] = Vector2f(Math::Round(rx[corner] * scale_factor), Math::Round(ry[corner] * scale_factor));
+ 
+ 		// Place the circle/ellipse centers
+ 		metrics.positions_circle_center = {
+@@ -62,10 +81,10 @@ BorderMetrics GeometryBackgroundBorder::ComputeBorderMetrics(Vector2f outer_posi
+ 		};
+ 
+ 		metrics.inner_radii = {
+-			Vector2f(outer_radii[TOP_LEFT]) - Vector2f(edge_sizes[LEFT], edge_sizes[TOP]),
+-			Vector2f(outer_radii[TOP_RIGHT]) - Vector2f(edge_sizes[RIGHT], edge_sizes[TOP]),
+-			Vector2f(outer_radii[BOTTOM_RIGHT]) - Vector2f(edge_sizes[RIGHT], edge_sizes[BOTTOM]),
+-			Vector2f(outer_radii[BOTTOM_LEFT]) - Vector2f(edge_sizes[LEFT], edge_sizes[BOTTOM]),
++			outer_radii[TOP_LEFT] - Vector2f(edge_sizes[LEFT], edge_sizes[TOP]),
++			outer_radii[TOP_RIGHT] - Vector2f(edge_sizes[RIGHT], edge_sizes[TOP]),
++			outer_radii[BOTTOM_RIGHT] - Vector2f(edge_sizes[RIGHT], edge_sizes[BOTTOM]),
++			outer_radii[BOTTOM_LEFT] - Vector2f(edge_sizes[LEFT], edge_sizes[BOTTOM]),
+ 		};
+ 	}
+ 
+@@ -125,10 +144,299 @@ void GeometryBackgroundBorder::DrawBorder(const BorderMetrics& metrics, EdgeSize
+ 	}
+ }
+ 
+-void GeometryBackgroundBorder::DrawBackgroundCorner(Corner corner, Vector2f pos_inner, Vector2f pos_circle_center, float R, Vector2f r,
++void GeometryBackgroundBorder::DrawBorder(const BorderMetrics& metrics, EdgeSizes edge_sizes, const ColourbPremultiplied border_colors[4],
++	const Style::BorderStyle border_styles[4], const float dp_ratio)
++{
++	using Style::BorderStyle;
++	RMLUI_ASSERT(border_colors && border_styles);
++
++	auto is_visible = [&](int edge) {
++		return edge_sizes[edge] > 0 && border_colors[edge].alpha > 0 && border_styles[edge] != BorderStyle::None &&
++			border_styles[edge] != BorderStyle::Hidden;
++	};
++
++	bool patterned = false;
++	bool all_solid_or_invisible = true;
++	for (int edge = 0; edge < 4; edge++)
++	{
++		if (!is_visible(edge))
++		{
++			// Style none/hidden normally zeroes the computed width already; only a hand-made render box gets here.
++			if (edge_sizes[edge] > 0 && border_colors[edge].alpha > 0)
++				all_solid_or_invisible = false;
++			continue;
++		}
++		if (border_styles[edge] != BorderStyle::Solid)
++			patterned = true;
++	}
++
++	if (!patterned && all_solid_or_invisible)
++	{
++		DrawBorder(metrics, edge_sizes, border_colors);
++		return;
++	}
++
++	const BorderRing ring = BuildRing(metrics);
++	const float total = ring.length.back();
++	if (total <= 0.f)
++		return;
++
++	for (int edge = 0; edge < 4; edge++)
++	{
++		if (!is_visible(edge))
++			continue;
++
++		const int corner0 = edge, corner1 = (edge + 1) % 4; // The edge runs clockwise from corner0's diagonal to corner1's.
++		const float w = edge_sizes[edge];
++		const BorderStyle style = border_styles[edge];
++		const ColourbPremultiplied color = border_colors[edge];
++
++		const float s0 = ring.length[ring.corner_mid_index[corner0]];
++		float s1 = ring.length[ring.corner_mid_index[corner1]];
++		if (s1 <= s0)
++			s1 += total; // The left edge wraps past the ring's start.
++		const float L = s1 - s0;
++		if (L <= 0.f)
++			continue;
++
++		if (style == BorderStyle::Solid)
++		{
++			FillRingSpan(ring, s0, s1, color);
++		}
++		else if (style == BorderStyle::Dashed)
++		{
++			// Chromium's pattern, measured in Edge: below 3 CSS px width a dash is 3w long with a 2w gap, from 3 px it is 2w with a w gap. The
++			// dash length is kept and the gaps stretch so the pattern ends on a dash at both corners. At a square corner the end dash starts at
++			// the corner's outer point; at a rounded corner the dash is centred on the corner's diagonal and shared with the next edge.
++			const bool thin = (w < 3.f * dp_ratio);
++			const float dash = w * (thin ? 3.f : 2.f);
++			const float gap = w * (thin ? 2.f : 1.f);
++
++			const float w_prev = edge_sizes[(edge + 3) % 4];
++			const float w_next = edge_sizes[(edge + 1) % 4];
++			const float first_start = (ring.corner_sharp[corner0] ? -0.5f * w_prev : -0.5f * dash);
++			const float last_end = L + (ring.corner_sharp[corner1] ? 0.5f * w_next : 0.5f * dash);
++			const float span = last_end - first_start;
++
++			const int n = Math::Max(2, Math::RoundToInteger((span + gap) / (dash + gap)));
++			const float gap_used = (span - float(n) * dash) / float(n - 1);
++			if (gap_used <= 0.f)
++			{
++				FillRingSpan(ring, s0, s1, color);
++				continue;
++			}
++			for (int k = 0; k < n; k++)
++			{
++				const float a = first_start + float(k) * (dash + gap_used);
++				const float b = a + dash;
++				const float a_clamped = Math::Max(a, 0.f);
++				const float b_clamped = Math::Min(b, L);
++				if (b_clamped > a_clamped)
++					FillRingSpan(ring, s0 + a_clamped, s0 + b_clamped, color);
++			}
++		}
++		else if (style == BorderStyle::Dotted)
++		{
++			// Chromium: round dots of diameter w every 2w, a dot centred on each corner. The dot on corner1's diagonal belongs to the next edge
++			// when that one is dotted too.
++			const int n = Math::Max(1, Math::RoundToInteger(L / (2.f * w)));
++			const bool next_draws_corner = (is_visible(corner1) && border_styles[corner1] == BorderStyle::Dotted);
++			const int k_end = (next_draws_corner ? n - 1 : n);
++			for (int k = 0; k <= k_end; k++)
++			{
++				float s = s0 + float(k) * (L / float(n));
++				if (s >= total)
++					s -= total;
++				Vector2f outer, inner;
++				RingPointAt(ring, s, outer, inner);
++				DrawDot((outer + inner) * 0.5f, 0.5f * w, color);
++			}
++		}
++	}
++}
++
++GeometryBackgroundBorder::BorderRing GeometryBackgroundBorder::BuildRing(const BorderMetrics& metrics)
++{
++	BorderRing ring;
++
++	auto add = [&ring](Vector2f outer, Vector2f inner) {
++		ring.outer.push_back(outer);
++		ring.inner.push_back(inner);
++	};
++
++	for (int c = 0; c < 4; c++)
++	{
++		const Vector2f R = metrics.outer_radii[c];
++		const Vector2f r = metrics.inner_radii[c];
++		const Vector2f center = metrics.positions_circle_center[c];
++		const bool sharp = (R.x <= 0.f || R.y <= 0.f);
++		ring.corner_sharp[c] = sharp;
++
++		// The samples along the corner, outer and inner point for each.
++		Vector<Vector2f> o, in;
++		if (sharp)
++		{
++			o.push_back(metrics.positions_outer[c]);
++			in.push_back(metrics.positions_inner[c]);
++		}
++		else
++		{
++			const float a0 = float(c + 2) * 0.5f * Math::RMLUI_PI;
++			const float a1 = float(c + 3) * 0.5f * Math::RMLUI_PI;
++			const int num_points = (GetNumPointsStatic(Math::Max(R.x, R.y)) | 1); // Odd, so one sample sits on the diagonal.
++			for (int i = 0; i < num_points; i++)
++			{
++				const float t = float(i) / float(num_points - 1);
++				const float a = Math::Lerp(t, a0, a1);
++				const Vector2f unit(Math::Cos(a), Math::Sin(a));
++				o.push_back(center + unit * R);
++				in.push_back((r.x > 0.f && r.y > 0.f) ? center + unit * r : metrics.positions_inner[c]);
++			}
++		}
++
++		// Align the corner's ends with the straight edges, so that dashes are cut at right angles to the edge: the previous edge runs along y
++		// for corners 0 and 2 (left, right edges) and along x for corners 1 and 3 (top, bottom edges); the next edge is the other axis.
++		const bool prev_along_y = (c % 2 == 0);
++		{
++			Vector2f o0 = o.front();
++			const Vector2f i0 = in.front();
++			if (prev_along_y ? (o0.y != i0.y) : (o0.x != i0.x))
++			{
++				(prev_along_y ? o0.y : o0.x) = (prev_along_y ? i0.y : i0.x);
++				add(o0, i0);
++			}
++		}
++		const int mid = (int)ring.outer.size() + (int)o.size() / 2;
++		for (size_t i = 0; i < o.size(); i++)
++			add(o[i], in[i]);
++		ring.corner_mid_index[c] = mid;
++		{
++			Vector2f o1 = o.back();
++			const Vector2f i1 = in.back();
++			if (prev_along_y ? (o1.x != i1.x) : (o1.y != i1.y))
++			{
++				(prev_along_y ? o1.x : o1.y) = (prev_along_y ? i1.x : i1.y);
++				add(o1, i1);
++			}
++		}
++	}
++
++	// Arc length along the mid line, closing back to the first point.
++	const int n = (int)ring.outer.size();
++	ring.length.resize(n + 1);
++	ring.length[0] = 0.f;
++	for (int i = 1; i <= n; i++)
++	{
++		const Vector2f m0 = (ring.outer[i - 1] + ring.inner[i - 1]) * 0.5f;
++		const Vector2f m1 = (ring.outer[i % n] + ring.inner[i % n]) * 0.5f;
++		ring.length[i] = ring.length[i - 1] + (m1 - m0).Magnitude();
++	}
++
++	return ring;
++}
++
++void GeometryBackgroundBorder::RingPointAt(const BorderRing& ring, float s, Vector2f& out_outer, Vector2f& out_inner)
++{
++	const int n = (int)ring.outer.size();
++	// Segment k runs from point k to point (k+1) % n over [length[k], length[k+1]].
++	auto it = std::upper_bound(ring.length.begin(), ring.length.end(), s);
++	int k = Math::Clamp(int(it - ring.length.begin()) - 1, 0, n - 1);
++	const float seg = ring.length[k + 1] - ring.length[k];
++	const float t = (seg > 0.f ? Math::Clamp((s - ring.length[k]) / seg, 0.f, 1.f) : 0.f);
++	out_outer = Math::Lerp(t, ring.outer[k], ring.outer[(k + 1) % n]);
++	out_inner = Math::Lerp(t, ring.inner[k], ring.inner[(k + 1) % n]);
++}
++
++void GeometryBackgroundBorder::FillRingSpan(const BorderRing& ring, float s0, float s1, ColourbPremultiplied color)
++{
++	const float total = ring.length.back();
++	while (s0 >= total)
++	{
++		s0 -= total;
++		s1 -= total;
++	}
++	if (s1 > total)
++	{
++		FillRingSpanUnwrapped(ring, s0, total, color);
++		FillRingSpanUnwrapped(ring, 0.f, Math::Min(s1 - total, total), color);
++	}
++	else
++	{
++		FillRingSpanUnwrapped(ring, s0, s1, color);
++	}
++}
++
++void GeometryBackgroundBorder::FillRingSpanUnwrapped(const BorderRing& ring, float s0, float s1, ColourbPremultiplied color)
++{
++	if (s1 <= s0)
++		return;
++
++	const int n = (int)ring.outer.size();
++	const int offset_vertices = (int)vertices.size();
++
++	auto push = [&](Vector2f outer, Vector2f inner) {
++		Vertex v_inner, v_outer;
++		v_inner.position = inner;
++		v_inner.colour = color;
++		v_outer.position = outer;
++		v_outer.colour = color;
++		vertices.push_back(v_inner);
++		vertices.push_back(v_outer);
++	};
++
++	Vector2f outer, inner;
++	RingPointAt(ring, s0, outer, inner);
++	push(outer, inner);
++	for (int k = 1; k < n; k++)
++	{
++		if (ring.length[k] > s0 && ring.length[k] < s1)
++			push(ring.outer[k], ring.inner[k]);
++	}
++	RingPointAt(ring, s1, outer, inner);
++	push(outer, inner);
++
++	// Quads between consecutive (inner, outer) pairs, clockwise like the rest of the border.
++	const int num_pairs = ((int)vertices.size() - offset_vertices) / 2;
++	for (int p = 0; p + 1 < num_pairs; p++)
++	{
++		const int i0 = offset_vertices + 2 * p;
++		indices.push_back(i0 + 0);
++		indices.push_back(i0 + 2);
++		indices.push_back(i0 + 1);
++
++		indices.push_back(i0 + 1);
++		indices.push_back(i0 + 2);
++		indices.push_back(i0 + 3);
++	}
++}
++
++void GeometryBackgroundBorder::DrawDot(Vector2f center, float radius, ColourbPremultiplied color)
++{
++	if (radius <= 0.f)
++		return;
++	const int num_points = Math::Clamp(Math::RoundToInteger(radius * 2.5f), 8, 48);
++	const int offset_vertices = (int)vertices.size();
++	vertices.resize(offset_vertices + num_points + 1);
++	vertices[offset_vertices].position = center;
++	vertices[offset_vertices].colour = color;
++	for (int i = 0; i < num_points; i++)
++	{
++		const float a = 2.f * Math::RMLUI_PI * float(i) / float(num_points);
++		vertices[offset_vertices + 1 + i].position = center + Vector2f(Math::Cos(a), Math::Sin(a)) * radius;
++		vertices[offset_vertices + 1 + i].colour = color;
++	}
++	for (int i = 0; i < num_points; i++)
++	{
++		indices.push_back(offset_vertices);
++		indices.push_back(offset_vertices + 1 + (i + 1) % num_points);
++		indices.push_back(offset_vertices + 1 + i);
++	}
++}
++
++void GeometryBackgroundBorder::DrawBackgroundCorner(Corner corner, Vector2f pos_inner, Vector2f pos_circle_center, Vector2f R, Vector2f r,
+ 	ColourbPremultiplied color)
+ {
+-	if (R == 0 || r.x <= 0 || r.y <= 0)
++	if (R.x == 0 || R.y == 0 || r.x <= 0 || r.y <= 0)
+ 	{
+ 		DrawPoint(pos_inner, color);
+ 	}
+@@ -136,7 +444,7 @@ void GeometryBackgroundBorder::DrawBackgroundCorner(Corner corner, Vector2f pos_
+ 	{
+ 		const float a0 = float((int)corner + 2) * 0.5f * Math::RMLUI_PI;
+ 		const float a1 = float((int)corner + 3) * 0.5f * Math::RMLUI_PI;
+-		const int num_points = GetNumPoints(R);
++		const int num_points = GetNumPoints(Math::Max(R.x, R.y));
+ 		DrawArc(pos_circle_center, r, a0, a1, color, color, num_points);
+ 	}
+ }
+@@ -190,23 +498,23 @@ void GeometryBackgroundBorder::FillBackground(int index_start)
+ 	}
+ }
+ 
+-void GeometryBackgroundBorder::DrawBorderCorner(Corner corner, Vector2f pos_outer, Vector2f pos_inner, Vector2f pos_circle_center, float R,
++void GeometryBackgroundBorder::DrawBorderCorner(Corner corner, Vector2f pos_outer, Vector2f pos_inner, Vector2f pos_circle_center, Vector2f R,
+ 	Vector2f r, ColourbPremultiplied color0, ColourbPremultiplied color1)
+ {
+ 	const float a0 = float((int)corner + 2) * 0.5f * Math::RMLUI_PI;
+ 	const float a1 = float((int)corner + 3) * 0.5f * Math::RMLUI_PI;
+ 
+-	if (R == 0)
++	if (R.x == 0 || R.y == 0)
+ 	{
+ 		DrawPointPoint(pos_outer, pos_inner, color0, color1);
+ 	}
+ 	else if (r.x > 0 && r.y > 0)
+ 	{
+-		DrawArcArc(pos_circle_center, R, r, a0, a1, color0, color1, GetNumPoints(R));
++		DrawArcArc(pos_circle_center, R, r, a0, a1, color0, color1, GetNumPoints(Math::Max(R.x, R.y)));
+ 	}
+ 	else
+ 	{
+-		DrawArcPoint(pos_circle_center, pos_inner, R, a0, a1, color0, color1, GetNumPoints(R));
++		DrawArcPoint(pos_circle_center, pos_inner, R, a0, a1, color0, color1, GetNumPoints(Math::Max(R.x, R.y)));
+ 	}
+ }
+ 
+@@ -226,10 +534,10 @@ void GeometryBackgroundBorder::DrawPointPoint(Vector2f pos_outer, Vector2f pos_i
+ 	}
+ }
+ 
+-void GeometryBackgroundBorder::DrawArcArc(Vector2f pos_center, float R, Vector2f r, float a0, float a1, ColourbPremultiplied color0,
++void GeometryBackgroundBorder::DrawArcArc(Vector2f pos_center, Vector2f R, Vector2f r, float a0, float a1, ColourbPremultiplied color0,
+ 	ColourbPremultiplied color1, int num_points)
+ {
+-	RMLUI_ASSERT(num_points >= 2 && R > 0 && r.x > 0 && r.y > 0);
++	RMLUI_ASSERT(num_points >= 2 && R.x > 0 && R.y > 0 && r.x > 0 && r.y > 0);
+ 
+ 	const int num_triangles = 2 * (num_points - 1);
+ 
+@@ -265,17 +573,17 @@ void GeometryBackgroundBorder::DrawArcArc(Vector2f pos_center, float R, Vector2f
+ 	}
+ }
+ 
+-void GeometryBackgroundBorder::DrawArcPoint(Vector2f pos_center, Vector2f pos_inner, float R, float a0, float a1, ColourbPremultiplied color0,
++void GeometryBackgroundBorder::DrawArcPoint(Vector2f pos_center, Vector2f pos_inner, Vector2f R, float a0, float a1, ColourbPremultiplied color0,
+ 	ColourbPremultiplied color1, int num_points)
+ {
+-	RMLUI_ASSERT(R > 0 && num_points >= 2);
++	RMLUI_ASSERT(R.x > 0 && R.y > 0 && num_points >= 2);
+ 
+ 	const int offset_vertices = (int)vertices.size();
+ 	vertices.reserve(offset_vertices + num_points + 2);
+ 
+ 	// Generate the vertices. We could also split the arc mid-way to create a sharp color transition.
+ 	DrawPoint(pos_inner, color0);
+-	DrawArc(pos_center, Vector2f(R), a0, a1, color0, color1, num_points);
++	DrawArc(pos_center, R, a0, a1, color0, color1, num_points);
+ 	DrawPoint(pos_inner, color1);
+ 
+ 	RMLUI_ASSERT((int)vertices.size() - offset_vertices == num_points + 2);
+@@ -323,6 +631,11 @@ void GeometryBackgroundBorder::FillEdge(int index_next_corner)
+ }
+ 
+ int GeometryBackgroundBorder::GetNumPoints(float R) const
++{
++	return GetNumPointsStatic(R);
++}
++
++int GeometryBackgroundBorder::GetNumPointsStatic(float R)
+ {
+ 	return Math::Clamp(3 + Math::RoundToInteger(R / 6.f), 2, 100);
+ }
+diff --git a/Source/Core/GeometryBackgroundBorder.h b/Source/Core/GeometryBackgroundBorder.h
+index a080843..85adf18 100644
+--- a/Source/Core/GeometryBackgroundBorder.h
++++ b/Source/Core/GeometryBackgroundBorder.h
+@@ -1,5 +1,6 @@
+ #pragma once
+ 
++#include "../../Include/RmlUi/Core/StyleTypes.h"
+ #include "../../Include/RmlUi/Core/Types.h"
+ #include "../../Include/RmlUi/Core/Vertex.h"
+ 
+@@ -9,7 +10,6 @@ class Box;
+ 
+ // Ordered by top, right, bottom, left.
+ using EdgeSizes = Array<float, 4>;
+-
+ // Ordered by top-left, top-right, bottom-right, bottom-left.
+ using CornerSizes = Array<float, 4>;
+ using CornerSizes2 = Array<Vector2f, 4>;
+@@ -21,11 +21,12 @@ struct BorderMetrics {
+ 	CornerPositions positions_outer;
+ 	// Inner corner positions (e.g. at padding edge)
+ 	CornerPositions positions_inner;
+-	// Curved borders are drawn as circles (outer border) and ellipses (inner border) around the centers.
+-	CornerPositions positions_circle_center;
+ 
+-	// Radii of the outer edges, always circles.
+-	CornerSizes outer_radii;
++	// Curved borders are drawn as ellipses around the centers.
++	CornerPositions positions_circle_center;
++	// [Skinz] Radii of the outer edges, 2-dimensional: circles unless 'border-*-radius' gives two values (elliptical corners).
++	// A corner is sharp when either component is zero.
++	CornerSizes2 outer_radii;
+ 	// Radii of the inner edges, 2-dimensional as these can be elliptic.
+ 	// The inner radii is effectively the (signed) distance from the circle center to the inner edge.
+ 	// They can also be zero or negative, in which case a sharp corner should be drawn instead of an arc.
+@@ -44,22 +45,30 @@ public:
+ 	/// @param outer_radii The radius of the outer edge at each corner.
+ 	/// @return The computed metrics.
+ 	static BorderMetrics ComputeBorderMetrics(Vector2f outer_position, EdgeSizes edge_sizes, Vector2f inner_size, CornerSizes outer_radii);
++	/// [Skinz] As above, with separate horizontal and vertical outer radii (elliptical corners).
++	static BorderMetrics ComputeBorderMetrics(Vector2f outer_position, EdgeSizes edge_sizes, Vector2f inner_size, CornerSizes outer_radii_x,
++		CornerSizes outer_radii_y);
+ 
+ 	// Generate geometry for the background, defined by the inner area of the border metrics.
+ 	void DrawBackground(const BorderMetrics& metrics, ColourbPremultiplied color);
+ 
+ 	/// Generate geometry for the border, defined by the intersection of the outer and inner areas of the border metrics.
+ 	void DrawBorder(const BorderMetrics& metrics, EdgeSizes edge_sizes, const ColourbPremultiplied border_colors[4]);
++	/// [Skinz] As above, honouring 'border-*-style'. All-solid borders take the stock path; any dashed or dotted edge switches
++	/// the whole border to the patterned path (solid edges stay solid there).
++	void DrawBorder(const BorderMetrics& metrics, EdgeSizes edge_sizes, const ColourbPremultiplied border_colors[4],
++		const Style::BorderStyle border_styles[4], float dp_ratio);
+ 
+ private:
+ 	enum Edge { TOP, RIGHT, BOTTOM, LEFT };
+ 	enum Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT };
+ 
+ 	// -- Background --
++
+ 	// All draw operations place vertices in clockwise order.
+ 
+ 	// Draw the corner, delegate to the specific corner shape drawing function.
+-	void DrawBackgroundCorner(Corner corner, Vector2f pos_inner, Vector2f pos_circle_center, float R, Vector2f r, ColourbPremultiplied color);
++	void DrawBackgroundCorner(Corner corner, Vector2f pos_inner, Vector2f pos_circle_center, Vector2f R, Vector2f r, ColourbPremultiplied color);
+ 
+ 	// Add a single point.
+ 	void DrawPoint(Vector2f pos, ColourbPremultiplied color);
+@@ -72,6 +81,7 @@ private:
+ 	void FillBackground(int index_start);
+ 
+ 	// -- Border --
++
+ 	// All draw operations place the first and last vertices in the following manner.
+ 	// Let N be the number of vertices placed, and the numbers be indices into the newly placed vertices:
+ 	//   0: Inner edge, aligned with the previous corner
+@@ -81,26 +91,46 @@ private:
+ 	// Where 'next' corner means along the clockwise direction. This way we can easily fill the triangles of the edges in FillEdge().
+ 
+ 	// Draw the corner, delegate to the specific corner shape drawing function.
+-	void DrawBorderCorner(Corner corner, Vector2f pos_outer, Vector2f pos_inner, Vector2f pos_circle_center, float R, Vector2f r,
++	void DrawBorderCorner(Corner corner, Vector2f pos_outer, Vector2f pos_inner, Vector2f pos_circle_center, Vector2f R, Vector2f r,
+ 		ColourbPremultiplied color0, ColourbPremultiplied color1);
+ 
+ 	// Draw a sharp border corner, ie. no border-radius. Does not produce any triangles.
+ 	void DrawPointPoint(Vector2f pos_outer, Vector2f pos_inner, ColourbPremultiplied color0, ColourbPremultiplied color1);
+ 
+-	// Draw an arc along the outer edge (radius R), and an arc along the inner edge (two-axis radius r),
++	// Draw an arc along the outer edge (two-axis radius R), and an arc along the inner edge (two-axis radius r),
+ 	// spaced evenly between angles a0,a1 (inclusive). Connect them by triangles. Colors are interpolated.
+-	void DrawArcArc(Vector2f pos_center, float R, Vector2f r, float a0, float a1, ColourbPremultiplied color0, ColourbPremultiplied color1,
++	void DrawArcArc(Vector2f pos_center, Vector2f R, Vector2f r, float a0, float a1, ColourbPremultiplied color0, ColourbPremultiplied color1,
+ 		int num_points);
+ 
+ 	// Draw an arc along the outer edge, and connect them by triangles to a point on the inner edge.
+-	void DrawArcPoint(Vector2f pos_center, Vector2f pos_inner, float R, float a0, float a1, ColourbPremultiplied color0, ColourbPremultiplied color1,
+-		int num_points);
++	void DrawArcPoint(Vector2f pos_center, Vector2f pos_inner, Vector2f R, float a0, float a1, ColourbPremultiplied color0,
++		ColourbPremultiplied color1, int num_points);
+ 
+ 	// Add triangles between the previous corner to another one specified by the index (possibly yet-to-be-drawn).
+ 	void FillEdge(int index_next_corner);
+ 
++	// -- [Skinz] Patterned (dashed / dotted) border --
++
++	// The border as a closed ring of matching outer/inner points, clockwise from the top-left corner.
++	struct BorderRing {
++		Vector<Vector2f> outer, inner;
++		Vector<float> length;      // Arc length along the mid line (between outer and inner) at each point; size = points + 1.
++		int corner_mid_index[4];   // Index of the point on each corner's diagonal, where one edge hands over to the next.
++		bool corner_sharp[4];      // Corner has no radius.
++	};
++	static BorderRing BuildRing(const BorderMetrics& metrics);
++	// Ring point (outer, inner) at mid-line arc length s, 0 <= s <= total length.
++	static void RingPointAt(const BorderRing& ring, float s, Vector2f& out_outer, Vector2f& out_inner);
++	// Fill the ring between arc lengths s0 < s1 (may wrap past the ring's end).
++	void FillRingSpan(const BorderRing& ring, float s0, float s1, ColourbPremultiplied color);
++	void FillRingSpanUnwrapped(const BorderRing& ring, float s0, float s1, ColourbPremultiplied color);
++	// Filled circle.
++	void DrawDot(Vector2f center, float radius, ColourbPremultiplied color);
++
+ 	// -- Tools --
++
+ 	int GetNumPoints(float R) const;
++	static int GetNumPointsStatic(float R);
+ 
+ 	Vector<Vertex>& vertices;
+ 	Vector<int>& indices;
+diff --git a/Source/Core/GeometryBoxShadow.cpp b/Source/Core/GeometryBoxShadow.cpp
+index 872e64f..c3de065 100644
+--- a/Source/Core/GeometryBoxShadow.cpp
++++ b/Source/Core/GeometryBoxShadow.cpp
+@@ -64,6 +64,17 @@ BoxShadowGeometryInfo GeometryBoxShadow::Resolve(Element* element, const CornerS
+ 
+ 		element_offset_in_texture = -texture_region.TopLeft();
+ 		texture_dimensions = Vector2i(texture_region.Size());
++
++		// [Skinz] The texture is drawn inside a scissor that is clamped to the render target, so it never holds more than
++		// the target's size. Clamp its dimensions the same way, so the quad that shows it covers only what it holds, one
++		// texel per pixel. Unclamped, a shadow reaching past the target (starlight's, 98dp against a 96dp gutter) was
++		// stretched over the larger quad. What is cut lies past the target's far edge.
++		if (RenderManager* render_manager = element->GetRenderManager())
++		{
++			const Vector2i viewport = render_manager->GetViewport();
++			if (viewport.x > 0 && viewport.y > 0)
++				texture_dimensions = Vector2i(Math::Min(texture_dimensions.x, viewport.x), Math::Min(texture_dimensions.y, viewport.y));
++		}
+ 	}
+ 
+ 	// Since we can reuse textures across multiple box shadows with the same properties,
+@@ -165,18 +176,21 @@ void GeometryBoxShadow::GenerateTexture(CallbackTexture& out_shadow_texture, Geo
+ 			const float spread_distance = shadow.spread_distance.number;
+ 			const float blur_radius = shadow.blur_radius.number;
+ 
+-			CornerSizes spread_radii = info.border_radius;
+-			for (int i = 0; i < 4; i++)
+-			{
+-				float& radius = spread_radii[i];
+-				float spread_factor = (inset ? -1.f : 1.f);
+-				if (radius < spread_distance)
++			// [Skinz] Spread each axis of each corner radius separately, so elliptical corners stay elliptical.
++			auto spread_radii = [&](CornerSizes radii) {
++				for (int i = 0; i < 4; i++)
+ 				{
+-					const float ratio_minus_one = (radius / spread_distance) - 1.f;
+-					spread_factor *= 1.f + ratio_minus_one * ratio_minus_one * ratio_minus_one;
++					float& radius = radii[i];
++					float spread_factor = (inset ? -1.f : 1.f);
++					if (radius < spread_distance)
++					{
++						const float ratio_minus_one = (radius / spread_distance) - 1.f;
++						spread_factor *= 1.f + ratio_minus_one * ratio_minus_one * ratio_minus_one;
++					}
++					radius = Math::Max(radius + spread_factor * spread_distance, 0.f);
+ 				}
+-				radius = Math::Max(radius + spread_factor * spread_distance, 0.f);
+-			}
++				return radii;
++			};
+ 
+ 			Mesh mesh_shadow;
+ 
+@@ -186,7 +200,7 @@ void GeometryBoxShadow::GenerateTexture(CallbackTexture& out_shadow_texture, Geo
+ 				const float signed_spread_distance = (inset ? -spread_distance : spread_distance);
+ 				RenderBox render_box = (inset ? info.padding_render_boxes : info.border_render_boxes)[i];
+ 				render_box.SetFillSize(Math::Max(render_box.GetFillSize() + Vector2f(2.f * signed_spread_distance), Vector2f{0.001f}));
+-				render_box.SetBorderRadius(spread_radii);
++				render_box.SetBorderRadius(spread_radii(render_box.GetBorderRadius()), spread_radii(render_box.GetBorderRadiusY()));
+ 				render_box.SetBorderOffset(render_box.GetBorderOffset() - Vector2f(signed_spread_distance));
+ 				MeshUtilities::GenerateBackground(mesh_shadow, render_box, shadow.color);
+ 			}
+diff --git a/Source/Core/Layout/LayoutDetails.cpp b/Source/Core/Layout/LayoutDetails.cpp
+index c39dbbf..f266581 100644
+--- a/Source/Core/Layout/LayoutDetails.cpp
++++ b/Source/Core/Layout/LayoutDetails.cpp
+@@ -54,6 +54,14 @@ void LayoutDetails::BuildBox(Box& box, Vector2f containing_block, Element* eleme
+ 
+ 	const bool replaced_element = element->GetIntrinsicDimensions(intrinsic_size, intrinsic_ratio);
+ 
++	// [Skinz] 'aspect-ratio' on non-replaced boxes. The ratio applies to the box named by 'box-sizing', as in CSS.
++	const float aspect_ratio = (replaced_element ? 0.f : computed.aspect_ratio());
++	bool height_from_aspect_ratio = false;
++	Vector2f aspect_ratio_edges;
++	if (computed.box_sizing() == Style::BoxSizing::BorderBox)
++		aspect_ratio_edges = {box.GetSizeAcross(BoxDirection::Horizontal, BoxArea::Border, BoxArea::Padding),
++			box.GetSizeAcross(BoxDirection::Vertical, BoxArea::Border, BoxArea::Padding)};
++
+ 	// Calculate the content area and constraints. 'auto' width and height are handled later.
+ 	// For inline non-replaced elements, width and height are ignored, so we can skip the calculations.
+ 	if (box_context == BuildBoxMode::Block || box_context == BuildBoxMode::UnalignedBlock || replaced_element)
+@@ -92,6 +100,15 @@ void LayoutDetails::BuildBox(Box& box, Vector2f containing_block, Element* eleme
+ 		if (content_area.y >= 0)
+ 			content_area.y = Math::Clamp(content_area.y, min_size.y, max_size.y);
+ 
++		if (aspect_ratio > 0.f)
++		{
++			// [Skinz] A definite height and an auto width: the width follows the height. An auto height follows the width once it is known.
++			if (content_area.x < 0 && content_area.y >= 0)
++				content_area.x = Math::Clamp(Math::Max((content_area.y + aspect_ratio_edges.y) * aspect_ratio - aspect_ratio_edges.x, 0.f),
++					min_size.x, max_size.x);
++			height_from_aspect_ratio = (content_area.y < 0);
++		}
++
+ 		if (replaced_element)
+ 			content_area = CalculateSizeForReplacedElement(content_area, min_size, max_size, intrinsic_size, intrinsic_ratio);
+ 	}
+@@ -100,6 +117,17 @@ void LayoutDetails::BuildBox(Box& box, Vector2f containing_block, Element* eleme
+ 
+ 	// Evaluate the margins, and width and height if they are auto.
+ 	BuildBoxSizeAndMargins(box, min_size, max_size, containing_block, element, box_context, replaced_element);
++
++	if (height_from_aspect_ratio)
++	{
++		// [Skinz] The width is resolved now; size the auto height from it.
++		Vector2f size = box.GetSize();
++		if (size.x >= 0)
++		{
++			size.y = Math::Clamp(Math::Max((size.x + aspect_ratio_edges.x) / aspect_ratio - aspect_ratio_edges.y, 0.f), min_size.y, max_size.y);
++			box.SetContent(size);
++		}
++	}
+ }
+ 
+ void LayoutDetails::GetMinMaxWidth(float& min_width, float& max_width, const ComputedValues& computed, const Box& box, float containing_block_width)
+diff --git a/Source/Core/MeshUtilities.cpp b/Source/Core/MeshUtilities.cpp
+index 3c4abb2..b05fc8f 100644
+--- a/Source/Core/MeshUtilities.cpp
++++ b/Source/Core/MeshUtilities.cpp
+@@ -83,18 +83,22 @@ void MeshUtilities::GenerateBackgroundBorder(Mesh& out_mesh, const RenderBox& re
+ 
+ 	// Generate the geometry.
+ 	GeometryBackgroundBorder geometry(vertices, indices);
+-	const BorderMetrics metrics =
+-		GeometryBackgroundBorder::ComputeBorderMetrics(render_box.GetBorderOffset(), border_widths, fill_size, render_box.GetBorderRadius());
++	const BorderMetrics metrics = GeometryBackgroundBorder::ComputeBorderMetrics(render_box.GetBorderOffset(), border_widths, fill_size,
++		render_box.GetBorderRadius(), render_box.GetBorderRadiusY());
+ 
+ 	if (has_background)
+ 		geometry.DrawBackground(metrics, background_color);
+ 
+ 	if (has_border)
+-		geometry.DrawBorder(metrics, border_widths, border_colors);
++	{
++		// [Skinz] Honour 'border-*-style'.
++		const BorderStyles border_styles = render_box.GetBorderStyles();
++		geometry.DrawBorder(metrics, border_widths, border_colors, border_styles.data(), render_box.GetDpRatio());
++	}
+ 
+ #if 0
+ 	// Debug draw vertices
+-	if (render_box.border_radius != CornerSizes{})
++	if (render_box.GetBorderRadius() != CornerSizes{})
+ 	{
+ 		const int num_vertices = (int)vertices.size();
+ 		const int num_indices = (int)indices.size();
+@@ -123,7 +127,7 @@ void MeshUtilities::GenerateBackground(Mesh& out_mesh, const RenderBox& render_b
+ 		return;
+ 
+ 	const BorderMetrics metrics = GeometryBackgroundBorder::ComputeBorderMetrics(render_box.GetBorderOffset(), render_box.GetBorderWidths(),
+-		fill_size, render_box.GetBorderRadius());
++		fill_size, render_box.GetBorderRadius(), render_box.GetBorderRadiusY());
+ 
+ 	Vector<Vertex>& vertices = out_mesh.vertices;
+ 	Vector<int>& indices = out_mesh.indices;
+diff --git a/Source/Core/PropertyParserDecorator.cpp b/Source/Core/PropertyParserDecorator.cpp
+index 8249047..bf191d0 100644
+--- a/Source/Core/PropertyParserDecorator.cpp
++++ b/Source/Core/PropertyParserDecorator.cpp
+@@ -3,6 +3,7 @@
+ #include "../../Include/RmlUi/Core/Factory.h"
+ #include "../../Include/RmlUi/Core/Profiling.h"
+ #include "../../Include/RmlUi/Core/PropertySpecification.h"
++#include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
+ #include "../../Include/RmlUi/Core/StyleSheetTypes.h"
+ 
+ namespace Rml {
+@@ -66,31 +67,103 @@ bool PropertyParserDecorator::ParseValue(Property& property, const String& decor
+ 		const bool invalid_parenthesis = (shorthand_open == String::npos || shorthand_close == String::npos || shorthand_open >= shorthand_close);
+ 		const size_t keywords_begin = (invalid_parenthesis ? decorator_string.find(' ') : shorthand_close + 1);
+ 
+-		// Look-up keywords for customized paint area.
++		// Look-up keywords for customized paint area, and [Skinz] tiling: '<position>? [ / <size> ]? <repeat>?'.
+ 		BoxArea paint_area = BoxArea::Auto;
+-
++		DecoratorTiling tiling;
+ 		{
+-			StringList keywords;
++			String keyword_string;
+ 			if (keywords_begin < decorator_string.size())
+-				StringUtilities::ExpandString(keywords, decorator_string.substr(keywords_begin), ' ');
++				keyword_string = decorator_string.substr(keywords_begin);
++			// Space out the '/' so that "0 0/24dp 24dp" splits like "0 0 / 24dp 24dp".
++			keyword_string = StringUtilities::Replace(keyword_string, "/", " / ");
++
++			StringList keywords;
++			StringUtilities::ExpandString(keywords, keyword_string, ' ');
++
++			StringList position_tokens, size_tokens;
++			bool in_size = false, has_slash = false, has_repeat = false;
+ 
+-			for (const String& keyword : keywords)
++			for (const String& raw_keyword : keywords)
+ 			{
+-				if (keyword.empty())
++				if (raw_keyword.empty())
+ 					continue;
++				const String keyword = StringUtilities::ToLower(raw_keyword);
+ 
+-				auto it = parser_data->area_keywords.find(StringUtilities::ToLower(keyword));
+-				if (it == parser_data->area_keywords.end())
+-					return false; // Bail out if we have an invalid keyword.
++				auto it = parser_data->area_keywords.find(keyword);
++				if (it != parser_data->area_keywords.end())
++				{
++					paint_area = it->second;
++					in_size = false;
++					continue;
++				}
++				if (keyword == "repeat" || keyword == "repeat-x" || keyword == "repeat-y" || keyword == "no-repeat")
++				{
++					tiling.repeat = (keyword == "repeat" ? DecoratorTiling::Repeat::Repeat
++							: keyword == "repeat-x"      ? DecoratorTiling::Repeat::RepeatX
++							: keyword == "repeat-y"      ? DecoratorTiling::Repeat::RepeatY
++														 : DecoratorTiling::Repeat::NoRepeat);
++					has_repeat = true;
++					in_size = false;
++					continue;
++				}
++				if (keyword == "/")
++				{
++					if (has_slash)
++						return false;
++					has_slash = in_size = true;
++					continue;
++				}
++				(in_size ? size_tokens : position_tokens).push_back(keyword);
++			}
+ 
+-				paint_area = it->second;
++			if (position_tokens.size() > 2 || size_tokens.size() > 2 || (has_slash && size_tokens.empty()))
++				return false; // Bail out if we have an invalid keyword or an incomplete tiling.
++
++			auto ParseLength = [](const String& token, NumericValue& out) {
++				Property length;
++				PropertyParser* parser = StyleSheetSpecification::GetParser("length_percent");
++				if (!parser || !parser->ParseValue(length, token, ParameterMap()))
++					return false;
++				out = NumericValue(length.Get<float>(), length.unit);
++				return true;
++			};
++
++			if (!position_tokens.empty())
++			{
++				// Two keywords may come in either order ("top left"); a lone value centers the other axis.
++				String x = position_tokens[0];
++				String y = (position_tokens.size() > 1 ? position_tokens[1] : String("center"));
++				if (x == "top" || x == "bottom" || y == "left" || y == "right")
++					std::swap(x, y);
++				const String* tokens[2] = {&x, &y};
++				for (int axis = 0; axis < 2; axis++)
++				{
++					const String& token = *tokens[axis];
++					if (token == "center")
++						tiling.position[axis] = NumericValue(50.f, Unit::PERCENT);
++					else if (token == (axis == 0 ? "left" : "top"))
++						tiling.position[axis] = NumericValue(0.f, Unit::PERCENT);
++					else if (token == (axis == 0 ? "right" : "bottom"))
++						tiling.position[axis] = NumericValue(100.f, Unit::PERCENT);
++					else if (!ParseLength(token, tiling.position[axis]))
++						return false;
++				}
+ 			}
++			for (size_t axis = 0; axis < size_tokens.size(); axis++)
++			{
++				if (size_tokens[axis] == "auto")
++					tiling.size[axis] = NumericValue(100.f, Unit::PERCENT);
++				else if (!ParseLength(size_tokens[axis], tiling.size[axis]))
++					return false;
++			}
++
++			tiling.enabled = (!position_tokens.empty() || has_slash || has_repeat);
+ 		}
+ 
+ 		if (invalid_parenthesis)
+ 		{
+ 			// We found no parenthesis, that means the value must be a name of a @decorator rule.
+-			decorators.list.emplace_back(DecoratorDeclaration{decorator_string.substr(0, keywords_begin), nullptr, {}, paint_area});
++			decorators.list.emplace_back(DecoratorDeclaration{decorator_string.substr(0, keywords_begin), nullptr, {}, paint_area, tiling});
+ 		}
+ 		else
+ 		{
+@@ -120,7 +193,7 @@ bool PropertyParserDecorator::ParseValue(Property& property, const String& decor
+ 			// Set unspecified values to their defaults
+ 			specification.SetPropertyDefaults(properties);
+ 
+-			decorators.list.emplace_back(DecoratorDeclaration{type, instancer, std::move(properties), paint_area});
++			decorators.list.emplace_back(DecoratorDeclaration{type, instancer, std::move(properties), paint_area, tiling});
+ 		}
+ 	}
+ 
+diff --git a/Source/Core/PropertySpecification.cpp b/Source/Core/PropertySpecification.cpp
+index c0f8bbe..6fa3d1d 100644
+--- a/Source/Core/PropertySpecification.cpp
++++ b/Source/Core/PropertySpecification.cpp
+@@ -333,6 +333,54 @@ bool PropertySpecification::ParseShorthandDeclaration(PropertyDictionary& dictio
+ 		}
+ 	}
+ 
++	if (shorthand_definition->type == ShorthandType::BorderRadius)
++	{
++		// [Skinz] Split the values at '/', which may stand alone ("a / b") or touch its neighbours ("a/b").
++		RMLUI_ASSERT(shorthand_definition->items.size() == 8);
++		StringList lists[2];
++		int list_index = 0;
++		for (const String& token : property_values)
++		{
++			size_t begin = 0;
++			while (true)
++			{
++				const size_t slash = token.find('/', begin);
++				const String part = token.substr(begin, slash == String::npos ? String::npos : slash - begin);
++				if (!part.empty())
++					lists[list_index].push_back(part);
++				if (slash == String::npos)
++					break;
++				if (++list_index > 1)
++					return false; // More than one '/'.
++				begin = slash + 1;
++			}
++		}
++		if (lists[1].empty())
++		{
++			if (list_index == 1)
++				return false; // A '/' with nothing after it.
++			lists[1] = lists[0];
++		}
++		for (int axis = 0; axis < 2; axis++)
++		{
++			const StringList& values = lists[axis];
++			if (values.empty() || values.size() > 4)
++				return false;
++			static const Array<int, 4> box_side_to_value_index[4] = {{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}};
++			const Array<int, 4>& value_index = box_side_to_value_index[values.size() - 1];
++			for (int corner = 0; corner < 4; corner++)
++			{
++				const ShorthandItem& item = shorthand_definition->items[axis * 4 + corner];
++				RMLUI_ASSERT(item.type == ShorthandItemType::Property);
++				Property new_property;
++				if (!item.property_definition->ParseValue(new_property, values[value_index[corner]]))
++					return false;
++				dictionary.SetProperty(item.property_id, new_property);
++			}
++		}
++		return true;
++	}
++
+ 	// If this definition is a 'box'-style shorthand (x-top x-right x-bottom x-left) that needs replication.
+ 	if (shorthand_definition->type == ShorthandType::Box && property_values.size() < 4)
+ 	{
+diff --git a/Source/Core/StyleSheet.cpp b/Source/Core/StyleSheet.cpp
+index 95249ca..87fa8b9 100644
+--- a/Source/Core/StyleSheet.cpp
++++ b/Source/Core/StyleSheet.cpp
+@@ -67,6 +67,9 @@ void StyleSheet::BuildNodeIndex()
+ 	RMLUI_ZoneScoped;
+ 	styled_node_index = {};
+ 	root->BuildIndex(styled_node_index);
++	pseudo_element_parents[0].clear();
++	pseudo_element_parents[1].clear();
++	root->CollectPseudoElementParents(pseudo_element_parents);
+ }
+ 
+ const NamedDecorator* StyleSheet::GetNamedDecorator(const String& name) const
+@@ -162,6 +165,17 @@ const Sprite* StyleSheet::GetSprite(const String& name) const
+ 	return spritesheet_list.GetSprite(name);
+ }
+ 
++bool StyleSheet::HasPseudoElementRule(const Element* element, int which) const
++{
++	RMLUI_ASSERT(which == 0 || which == 1);
++	for (const StyleSheetNode* node : pseudo_element_parents[which])
++	{
++		if (node->IsApplicable(element, nullptr))
++			return true;
++	}
++	return false;
++}
++
+ SharedPtr<const ElementDefinition> StyleSheet::GetElementDefinition(const Element* element) const
+ {
+ 	RMLUI_ASSERT_NONRECURSIVE;
+@@ -196,18 +210,26 @@ SharedPtr<const ElementDefinition> StyleSheet::GetElementDefinition(const Elemen
+ 	if (tag == "#text")
+ 		return nullptr;
+ 
++	// [Skinz] Generated ::before / ::after elements take only their own rules: never '*', classes or ids.
++	const bool pseudo_element = (tag.size() > 2 && tag[0] == ':' && tag[1] == ':');
++
+ 	// First, look up the indexed requirements.
+-	if (!id.empty())
++	if (!id.empty() && !pseudo_element)
+ 		AddApplicableNodes(styled_node_index.ids, id);
+ 
+-	for (const String& name : class_names)
+-		AddApplicableNodes(styled_node_index.classes, name);
++	if (!pseudo_element)
++	{
++		for (const String& name : class_names)
++			AddApplicableNodes(styled_node_index.classes, name);
++	}
+ 
+ 	AddApplicableNodes(styled_node_index.tags, tag);
+ 
+ 	// Also check all remaining nodes that don't contain any indexed requirements.
+ 	for (const StyleSheetNode* node : styled_node_index.other)
+ 	{
++		if (pseudo_element)
++			break;
+ 		if (node->IsApplicable(element, nullptr))
+ 			applicable_nodes.push_back(node);
+ 	}
+diff --git a/Source/Core/StyleSheetNode.cpp b/Source/Core/StyleSheetNode.cpp
+index 41da7cb..96d6749 100644
+--- a/Source/Core/StyleSheetNode.cpp
++++ b/Source/Core/StyleSheetNode.cpp
+@@ -11,7 +11,9 @@ namespace Rml {
+ 
+ static inline bool IsTextElement(const Element* element)
+ {
+-	return element->GetTagName() == "#text";
++	// [Skinz] Generated ::before / ::after elements are skipped like text: they are not siblings for structural selectors or combinators.
++	const String& tag = element->GetTagName();
++	return tag == "#text" || (tag.size() > 2 && tag[0] == ':' && tag[1] == ':');
+ }
+ 
+ StyleSheetNode::StyleSheetNode()
+@@ -134,6 +136,18 @@ void StyleSheetNode::BuildIndex(StyleSheetIndex& styled_node_index) const
+ 		child->BuildIndex(styled_node_index);
+ }
+ 
++void StyleSheetNode::CollectPseudoElementParents(Vector<const StyleSheetNode*> (&parents)[2]) const
++{
++	for (auto& child : children)
++	{
++		const int which = (child->selector.tag == "::before" ? 0 : child->selector.tag == "::after" ? 1 : -1);
++		if (which >= 0 && child->selector.combinator == SelectorCombinator::Child && !child->properties.Empty() &&
++			std::find(parents[which].begin(), parents[which].end(), this) == parents[which].end())
++			parents[which].push_back(this);
++		child->CollectPseudoElementParents(parents);
++	}
++}
++
+ int StyleSheetNode::GetSpecificity() const
+ {
+ 	return specificity;
+diff --git a/Source/Core/StyleSheetNode.h b/Source/Core/StyleSheetNode.h
+index 7baee2f..ea835dd 100644
+--- a/Source/Core/StyleSheetNode.h
++++ b/Source/Core/StyleSheetNode.h
+@@ -31,6 +31,8 @@ public:
+ 	UniquePtr<StyleSheetNode> DeepCopy(StyleSheetNode* parent = nullptr) const;
+ 	/// Builds up a style sheet's index recursively.
+ 	void BuildIndex(StyleSheetIndex& styled_node_index) const;
++	/// [Skinz] Collects the nodes whose '::before' (index 0) or '::after' (index 1) child carries properties.
++	void CollectPseudoElementParents(Vector<const StyleSheetNode*> (&parents)[2]) const;
+ 
+ 	/// Imports properties from a single rule definition into the node's properties and sets the appropriate specificity on them. Any existing
+ 	/// attributes sharing a key with a new attribute will be overwritten if they are of a lower specificity.
+diff --git a/Source/Core/StyleSheetParser.cpp b/Source/Core/StyleSheetParser.cpp
+index 2a6b214..b1b1611 100644
+--- a/Source/Core/StyleSheetParser.cpp
++++ b/Source/Core/StyleSheetParser.cpp
+@@ -1178,6 +1178,20 @@ StyleSheetNode* StyleSheetParser::ImportProperties(StyleSheetNode* node, const S
+ 				break;
+ 		}
+ 
++		// [Skinz] '::before' / '::after' (or CSS2 ':before' / ':after') select a generated child of the element, tagged '::before' or
++		// '::after', which the element creates when such a rule applies to it. See Element::UpdatePseudoElements().
++		String pseudo_element_tag;
++		for (auto it = selector.pseudo_class_names.begin(); it != selector.pseudo_class_names.end();)
++		{
++			if (*it == ":before" || *it == "before" || *it == ":after" || *it == "after")
++			{
++				pseudo_element_tag = (it->back() == 'e' ? "::before" : "::after");
++				it = selector.pseudo_class_names.erase(it);
++			}
++			else
++				++it;
++		}
++
+ 		// Sort the classes and pseudo-classes so they are consistent across equivalent declarations that shuffle the order around.
+ 		std::sort(selector.class_names.begin(), selector.class_names.end());
+ 		std::sort(selector.attributes.begin(), selector.attributes.end());
+@@ -1186,6 +1200,14 @@ StyleSheetNode* StyleSheetParser::ImportProperties(StyleSheetNode* node, const S
+ 
+ 		// Add the new child node, or retrieve the existing child if we have an exact match.
+ 		leaf_node = leaf_node->GetOrCreateChildNode(std::move(selector));
++
++		if (!pseudo_element_tag.empty())
++		{
++			CompoundSelector pseudo_selector;
++			pseudo_selector.combinator = SelectorCombinator::Child;
++			pseudo_selector.tag = pseudo_element_tag;
++			leaf_node = leaf_node->GetOrCreateChildNode(std::move(pseudo_selector));
++		}
+ 	}
+ 
+ 	// Merge the new properties with those already on the leaf node.
+diff --git a/Source/Core/StyleSheetSelector.cpp b/Source/Core/StyleSheetSelector.cpp
+index 01663f4..4dd9e55 100644
+--- a/Source/Core/StyleSheetSelector.cpp
++++ b/Source/Core/StyleSheetSelector.cpp
+@@ -7,7 +7,9 @@ namespace Rml {
+ 
+ static inline bool IsTextElement(const Element* element)
+ {
+-	return element->GetTagName() == "#text";
++	// [Skinz] Generated ::before / ::after elements are skipped like text: they are not siblings for structural selectors or combinators.
++	const String& tag = element->GetTagName();
++	return tag == "#text" || (tag.size() > 2 && tag[0] == ':' && tag[1] == ':');
+ }
+ 
+ // Returns true if a positive integer can be found for n in the equation an + b = count.
+@@ -324,7 +326,14 @@ bool IsSelectorApplicable(const Element* element, const StructuralSelector& sele
+ 	break;
+ 	case StructuralSelectorType::Empty:
+ 	{
+-		return element->GetNumChildren() == 0;
++		// [Skinz] Generated ::before / ::after children don't count, as in CSS.
++		for (int i = 0; i < element->GetNumChildren(); i++)
++		{
++			const String& tag = element->GetChild(i)->GetTagName();
++			if (!(tag.size() > 2 && tag[0] == ':' && tag[1] == ':'))
++				return false;
++		}
++		return true;
+ 	}
+ 	break;
+ 	case StructuralSelectorType::Not:
+diff --git a/Source/Core/StyleSheetSpecification.cpp b/Source/Core/StyleSheetSpecification.cpp
+index b7eda4a..8cc472f 100644
+--- a/Source/Core/StyleSheetSpecification.cpp
++++ b/Source/Core/StyleSheetSpecification.cpp
+@@ -291,17 +291,40 @@ void StyleSheetSpecification::RegisterDefaultProperties()
+ 	RegisterProperty(PropertyId::BorderLeftColor, "border-left-color", "black", false, false).AddParser("color");
+ 	RegisterShorthand(ShorthandId::BorderColor, "border-color", "border-top-color, border-right-color, border-bottom-color, border-left-color", ShorthandType::Box);
+ 
+-	RegisterShorthand(ShorthandId::BorderTop, "border-top", "border-top-width, border-top-color", ShorthandType::FallThrough);
+-	RegisterShorthand(ShorthandId::BorderRight, "border-right", "border-right-width, border-right-color", ShorthandType::FallThrough);
+-	RegisterShorthand(ShorthandId::BorderBottom, "border-bottom", "border-bottom-width, border-bottom-color", ShorthandType::FallThrough);
+-	RegisterShorthand(ShorthandId::BorderLeft, "border-left", "border-left-width, border-left-color", ShorthandType::FallThrough);
++	// [Skinz] 'border-*-style'. The initial value is 'solid', not CSS's 'none', so RCSS written for stock RmlUi keeps its borders. 'none' and
++	// 'hidden' compute the border width to 0, as in CSS. Keyword order must match Style::BorderStyle.
++	RegisterProperty(PropertyId::BorderTopStyle, "border-top-style", "solid", false, true).AddParser("keyword", "none, hidden, solid, dashed, dotted");
++	RegisterProperty(PropertyId::BorderRightStyle, "border-right-style", "solid", false, true).AddParser("keyword", "none, hidden, solid, dashed, dotted");
++	RegisterProperty(PropertyId::BorderBottomStyle, "border-bottom-style", "solid", false, true).AddParser("keyword", "none, hidden, solid, dashed, dotted");
++	RegisterProperty(PropertyId::BorderLeftStyle, "border-left-style", "solid", false, true).AddParser("keyword", "none, hidden, solid, dashed, dotted");
++	RegisterShorthand(ShorthandId::BorderStyle, "border-style", "border-top-style, border-right-style, border-bottom-style, border-left-style", ShorthandType::Box);
++
++	// [Skinz] The side shorthands take an optional style between width and colour: 'border: 2dp dashed #e7c9dd'.
++	RegisterShorthand(ShorthandId::BorderTop, "border-top", "border-top-width, border-top-style, border-top-color", ShorthandType::FallThrough);
++	RegisterShorthand(ShorthandId::BorderRight, "border-right", "border-right-width, border-right-style, border-right-color", ShorthandType::FallThrough);
++	RegisterShorthand(ShorthandId::BorderBottom, "border-bottom", "border-bottom-width, border-bottom-style, border-bottom-color", ShorthandType::FallThrough);
++	RegisterShorthand(ShorthandId::BorderLeft, "border-left", "border-left-width, border-left-style, border-left-color", ShorthandType::FallThrough);
+ 	RegisterShorthand(ShorthandId::Border, "border", "border-top, border-right, border-bottom, border-left", ShorthandType::RecursiveRepeat);
+ 
+-	RegisterProperty(PropertyId::BorderTopLeftRadius, "border-top-left-radius", "0px", false, false).AddParser("length");
+-	RegisterProperty(PropertyId::BorderTopRightRadius, "border-top-right-radius", "0px", false, false).AddParser("length");
+-	RegisterProperty(PropertyId::BorderBottomRightRadius, "border-bottom-right-radius", "0px", false, false).AddParser("length");
+-	RegisterProperty(PropertyId::BorderBottomLeftRadius, "border-bottom-left-radius", "0px", false, false).AddParser("length");
+-	RegisterShorthand(ShorthandId::BorderRadius, "border-radius", "border-top-left-radius, border-top-right-radius, border-bottom-right-radius, border-bottom-left-radius", ShorthandType::Box);
++	// [Skinz] Elliptical and percentage radii. Each corner has a horizontal ('-x') and a vertical ('-y') longhand; percentages resolve against
++	// the border box's width and height respectively. 'border-*-radius' is the CSS per-corner property, '<x> [<y>]'; 'border-radius' takes
++	// '1-4 values [ / 1-4 values ]'.
++	RegisterProperty(PropertyId::BorderTopLeftRadius, "border-top-left-radius-x", "0px", false, false).AddParser("length_percent");
++	RegisterProperty(PropertyId::BorderTopRightRadius, "border-top-right-radius-x", "0px", false, false).AddParser("length_percent");
++	RegisterProperty(PropertyId::BorderBottomRightRadius, "border-bottom-right-radius-x", "0px", false, false).AddParser("length_percent");
++	RegisterProperty(PropertyId::BorderBottomLeftRadius, "border-bottom-left-radius-x", "0px", false, false).AddParser("length_percent");
++	RegisterProperty(PropertyId::BorderTopLeftRadiusY, "border-top-left-radius-y", "0px", false, false).AddParser("length_percent");
++	RegisterProperty(PropertyId::BorderTopRightRadiusY, "border-top-right-radius-y", "0px", false, false).AddParser("length_percent");
++	RegisterProperty(PropertyId::BorderBottomRightRadiusY, "border-bottom-right-radius-y", "0px", false, false).AddParser("length_percent");
++	RegisterProperty(PropertyId::BorderBottomLeftRadiusY, "border-bottom-left-radius-y", "0px", false, false).AddParser("length_percent");
++	RegisterShorthand(ShorthandId::BorderTopLeftRadius, "border-top-left-radius", "border-top-left-radius-x, border-top-left-radius-y", ShorthandType::Replicate);
++	RegisterShorthand(ShorthandId::BorderTopRightRadius, "border-top-right-radius", "border-top-right-radius-x, border-top-right-radius-y", ShorthandType::Replicate);
++	RegisterShorthand(ShorthandId::BorderBottomRightRadius, "border-bottom-right-radius", "border-bottom-right-radius-x, border-bottom-right-radius-y", ShorthandType::Replicate);
++	RegisterShorthand(ShorthandId::BorderBottomLeftRadius, "border-bottom-left-radius", "border-bottom-left-radius-x, border-bottom-left-radius-y", ShorthandType::Replicate);
++	RegisterShorthand(ShorthandId::BorderRadius, "border-radius",
++		"border-top-left-radius-x, border-top-right-radius-x, border-bottom-right-radius-x, border-bottom-left-radius-x, "
++		"border-top-left-radius-y, border-top-right-radius-y, border-bottom-right-radius-y, border-bottom-left-radius-y",
++		ShorthandType::BorderRadius);
+ 
+ 	RegisterProperty(PropertyId::Display, "display", "inline", false, true)
+ 		.AddParser("keyword", "none, block, inline, inline-block, flow-root, flex, inline-flex, table, inline-table, table-row, table-row-group, table-column, table-column-group, table-cell");
+@@ -317,6 +340,9 @@ void StyleSheetSpecification::RegisterDefaultProperties()
+ 
+ 	RegisterProperty(PropertyId::BoxSizing, "box-sizing", "content-box", false, true).AddParser("keyword", "content-box, border-box");
+ 
++	// [Skinz] 'aspect-ratio: auto | <number> | <width> / <height>'. Sizes an auto width or height from the other, definite one.
++	RegisterProperty(PropertyId::AspectRatio, "aspect-ratio", "auto", false, true).AddParser("keyword", "auto").AddParser("ratio").AddParser("number");
++
+ 	RegisterProperty(PropertyId::ZIndex, "z-index", "auto", false, false).AddParser("keyword", "auto").AddParser("number");
+ 
+ 	RegisterProperty(PropertyId::Width, "width", "auto", false, true).AddParser("keyword", "auto").AddParser("length_percent").SetRelativeTarget(RelativeTarget::ContainingBlockWidth);
+@@ -412,6 +438,10 @@ void StyleSheetSpecification::RegisterDefaultProperties()
+ 	// Rare properties (not added to computed values)
+ 	RegisterProperty(PropertyId::FillImage, "fill-image", "", false, false).AddParser("string");
+ 
++	// [Skinz] Generated content for '::before' and '::after' rules: 'none' (no box), 'normal' (same as none for these), or one string. CSS
++	// escapes in the string ("\2713") are decoded when the text is set.
++	RegisterProperty(PropertyId::Content, "content", "normal", false, false).AddParser("keyword", "none, normal").AddParser("string");
++
+ 	// Flexbox
+ 	RegisterProperty(PropertyId::AlignContent, "align-content", "stretch", false, true).AddParser("keyword", "flex-start, flex-end, center, space-between, space-around, space-evenly, stretch");
+ 	RegisterProperty(PropertyId::AlignItems, "align-items", "stretch", false, true).AddParser("keyword", "flex-start, flex-end, center, baseline, stretch");

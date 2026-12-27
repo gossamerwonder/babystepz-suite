@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="classic">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baby Book</title>
+<!--skin.rcss--><link rel="stylesheet" href="book.css">
+<!--page.css-->
+</head>
+<body>
+
+<nav id="cover" aria-label="Folders">
+  <h1>Baby Book</h1>
+  <div id="tree"></div>
+  <label id="skinpick">Skin
+    <select id="skin"></select>
+  </label>
+</nav>
+
+<svg id="rings" aria-hidden="true">
+  <defs>
+    <linearGradient id="wire" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" class="wire-edge"/><stop offset=".35" class="wire-shine"/><stop offset="1" class="wire-edge"/>
+    </linearGradient>
+    <pattern id="ring" width="64" height="34" patternUnits="userSpaceOnUse">
+      <circle cx="14" cy="19" r="8" class="hole"/><circle cx="14" cy="19" r="4.5" class="dark"/>
+      <ellipse cx="52" cy="20" rx="5" ry="4" class="dark"/>
+      <path d="M11 19 C12 5 54 5 55 19" class="wire"/>
+      <path d="M11 19 C12 5 54 5 55 19" class="wire-top"/>
+    </pattern>
+  </defs>
+  <rect width="64" height="100%" fill="url(#ring)"/>
+</svg>
+
+<main id="page">
+  <header>
+    <div id="crumbs"></div>
+    <div id="tools">
+      <input id="find" type="search" placeholder="Find a photo by name" aria-label="Find a photo by name">
+      <label>Sort
+        <select id="sort">
+          <option value="name">Name</option>
+          <option value="book">Book pages</option>
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+        </select>
+      </label>
+      <div id="size" role="group" aria-label="Photo size">
+        <button data-size="small">Small</button><button data-size="actual">Actual</button><button data-size="large">Large</button>
+      </div>
+      <button id="all">Select all</button>
+    </div>
+  </header>
+  <div id="sheet" tabindex="-1">
+    <div id="folders"></div>
+    <div id="grid" role="listbox" aria-multiselectable="true" aria-label="Photos"></div>
+    <p id="empty">Opening the book…</p>
+    <div id="lasso" hidden></div>
+  </div>
+  <div id="bar" hidden>
+    <strong id="count"></strong>
+    <button data-do="move">Move to…</button>
+    <button data-do="rename">Rename…</button>
+    <button data-do="profile">Profile photo…</button>
+    <button data-do="delete" class="danger">Delete</button>
+    <button data-do="clear" class="quiet">Clear selection</button>
+  </div>
+</main>
+
+<div id="viewer" hidden role="dialog" aria-label="Photo">
+  <button id="prev" class="arrow" aria-label="Previous photo"><svg viewBox="0 0 48 40"><path d="M3 20 22 3v9h22v16H22v9z"/></svg></button>
+  <figure><img id="big" alt=""><figcaption><button id="bigname" title="Rename (F2)"></button><span id="bigmeta"></span></figcaption></figure>
+  <button id="next" class="arrow" aria-label="Next photo"><svg viewBox="0 0 48 40"><path d="M45 20 26 3v9H4v16h22v9z"/></svg></button>
+  <div id="viewtools"><button data-do="move">Move to…</button><button data-do="profile">Profile photo…</button><button data-do="delete" class="danger">Delete</button></div>
+  <button id="shut" aria-label="Back to the page">✖</button>
+</div>
+
+<dialog id="dlg"><form method="dialog"></form></dialog>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<div id="dragcard" aria-hidden="true"></div>
+
+<script src="skins.js"></script>
+<script src="book.js"></script>
+</body>
+</html>

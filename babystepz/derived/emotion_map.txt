@@ -1,0 +1,13 @@
+# exe: Babyz.exe  sha256 0635926f62be3d7a  TimeDateStamp 0x37fab444  SizeOfImage 0x72b000
+0	545	EmotionHappy	[scan] 29 site(s), 16 with this type fixed, strength up to 100 there; [face] shown as type 1 when not content
+1	546	EmotionSad	[scan] 14 site(s), 4 with this type fixed, strength up to 100 there; [face] what types 0, 4, 6 are shown as when not content
+2	547	EmotionAngry	[scan] 21 site(s), 11 with this type fixed, strength up to 75 there
+3	548	EmotionDisgust	[scan] 2 site(s), 0 with this type fixed
+4	549	EmotionCurious	[scan] 11 site(s), 7 with this type fixed, strength up to 100 there; [face] shown as type 1 when not content
+5	550	EmotionNaughty	[scan] 4 site(s), 1 with this type fixed, strength up to 50 there
+6	551	EmotionSurprised	[scan] 5 site(s), 2 with this type fixed, strength up to 100 there; [face] shown as type 1 when not content
+7	-	-	[scan] 2 site(s), 1 with this type fixed, strength up to 25 there
+8	-	-	[scan] 6 site(s), 1 with this type fixed, strength up to 100 there
+9	-	-	[scan] 2 site(s), 1 with this type fixed, strength up to 50 there
+10	-	-	[scan] 3 site(s), 2 with this type fixed, strength up to 100 there
+11	-	-	[scan] 2 site(s), 2 with this type fixed, strength up to 100 there

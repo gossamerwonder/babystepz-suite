@@ -1,0 +1,4 @@
+INDEX.HTML BOOKPAGE "..\\..\\page\\index.html"
+BOOK.CSS   BOOKPAGE "..\\..\\page\\book.css"
+BOOK.JS    BOOKPAGE "..\\..\\page\\book.js"
+SKINS.JS   BOOKPAGE "..\\..\\page\\skins.js"

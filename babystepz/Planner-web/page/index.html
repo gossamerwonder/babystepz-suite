@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="classic">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planner</title>
+<!--skin.rcss--><link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="planner.css">
+<!--page.css-->
+</head>
+<body>
+
+<nav id="cover" aria-label="Planner">
+  <h1>Planner</h1>
+  <div id="tree"></div>
+  <div id="skinpick">
+    <div id="skins" role="radiogroup" aria-label="Skin"></div>
+    <div id="skinname"></div>
+    <label id="sameskin"><input type="checkbox"> Same as Skinz</label>
+  </div>
+  <button id="home" hidden>Where things are kept…</button>
+</nav>
+
+<svg id="rings" aria-hidden="true">
+  <defs>
+    <pattern id="ring" width="64" height="34" patternUnits="userSpaceOnUse">
+      <circle cx="14" cy="19" r="8" class="hole"/><circle cx="14" cy="19" r="4.5" class="dark"/>
+      <ellipse cx="52" cy="20" rx="5" ry="4" class="dark"/>
+      <path d="M11 19 C12 5 54 5 55 19" class="wire"/>
+      <path d="M11 19 C12 5 54 5 55 19" class="wire-top"/>
+    </pattern>
+  </defs>
+  <rect width="64" height="100%" fill="url(#ring)"/>
+</svg>
+
+<main id="page">
+  <div id="behind" hidden role="status"><span></span><button id="update" class="main">Update the game</button></div>
+  <p id="later" hidden role="status"></p>
+  <header>
+    <div id="crumbs"></div>
+    <div id="tools">
+      <div id="kinds" class="seg" role="group" aria-label="Kind"></div>
+      <input id="find" type="search" placeholder="Find by name" aria-label="Find by name">
+      <div id="size" class="seg" role="group" aria-label="Picture size">
+        <button data-size="small">Small</button><button data-size="actual">Medium</button><button data-size="large">Large</button>
+      </div>
+      <button id="all">Select all</button>
+    </div>
+    <div id="filters"></div>
+  </header>
+  <div id="sheet" tabindex="-1">
+    <div id="top"></div>
+    <div id="grid" role="listbox" aria-multiselectable="true" aria-label="Things"></div>
+    <p id="empty">Opening the planner…</p>
+    <div id="lasso" hidden></div>
+  </div>
+  <div id="bar" hidden>
+    <strong id="count"></strong>
+    <button data-do="put" class="main">Put in the game</button>
+    <button data-do="out">Take out</button>
+    <button data-do="tags">Tags…</button>
+    <button data-do="autotag" title="The first color is more than half of the picture, the second at least a fifth. Clothes that have colors already keep them.">Auto-tag colors</button>
+    <button data-do="always">Seasonless</button>
+    <button data-do="notalways">Not seasonless</button>
+    <button data-do="plan">Add to a plan…</button>
+    <button data-do="unplan">Leave out of this plan</button>
+    <button data-do="move">Move to folder…</button>
+    <button data-do="clear" class="quiet">Clear selection</button>
+  </div>
+</main>
+
+<div id="viewer" hidden role="dialog" aria-label="Details">
+  <button id="prev" class="arrow" aria-label="Previous"><svg viewBox="0 0 48 40"><path d="M3 20 22 3v9h22v16H22v9z"/></svg></button>
+  <div id="one"><img id="big" alt=""><div id="about"></div></div>
+  <button id="next" class="arrow" aria-label="Next"><svg viewBox="0 0 48 40"><path d="M45 20 26 3v9H4v16h22v9z"/></svg></button>
+  <button id="shut" aria-label="Back to the page">✖</button>
+</div>
+
+<dialog id="dlg"><form method="dialog"></form></dialog>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<div id="dragcard" aria-hidden="true"></div>
+
+<script src="skins.js"></script>
+<script src="planner.js"></script>
+</body>
+</html>

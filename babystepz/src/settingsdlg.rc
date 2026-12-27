@@ -1,0 +1,370 @@
+#include <windows.h>
+#include <commctrl.h>
+#include "settingsdlg_ids.h"
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+IDD_BSSET DIALOGEX 0, 0, 478, 531
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Babystepz Settings"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    LTEXT           "Babystepz settings file:", IDC_PATH_LABEL, 7, 7, 77, 8, SS_NOPREFIX
+    LTEXT           "", IDC_PATH, 86, 7, 385, 16, SS_NOPREFIX
+    LTEXT           "Save changes the game's options, the look, day and night, PetzA and Brightz at once. Babystepz reads its other settings (the seasons, Growing up and the trace) only when the game starts, so those changes are used the next time Babyz starts.", IDC_RUNNING, 7, 27, 464, 16, SS_NOPREFIX
+    CONTROL         "", IDC_TABS, "SysTabControl32", WS_TABSTOP | WS_CLIPSIBLINGS | TCS_MULTILINE, 7, 47, 464, 457
+    PUSHBUTTON      "Save", IDC_SAVE, 7, 510, 50, 14, WS_TABSTOP
+    PUSHBUTTON      "Revert", IDC_REVERT, 61, 510, 50, 14, WS_TABSTOP
+    LTEXT           "", IDC_STATUS, 119, 508, 294, 18, SS_NOPREFIX
+    PUSHBUTTON      "Close", IDCANCEL, 421, 510, 50, 14, WS_TABSTOP
+END
+
+IDD_BSSET_GAME DIALOGEX 0, 0, 456, 439
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "General"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    LTEXT           "The game's own General Options. They change when you press Save. (To get the game's own General Options dialog instead of this one, hold Shift while you choose Options > General Options.)", IDC_GO_NOTE, 7, 7, 442, 16, SS_NOPREFIX
+    LTEXT           "These options could not be read from the game, so they are greyed out and Save leaves them alone. Babystepz's log says why.", IDC_GO_OFF_NOTE, 7, 26, 442, 8, SS_NOPREFIX
+    GROUPBOX        "Help", 1800, 7, 34, 442, 29
+    CONTROL         "Show &On-screen Tips", IDC_GO_BOX0, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 48, 428, 10
+    GROUPBOX        "Sound Effects", 1801, 7, 69, 442, 42
+    CONTROL         "Babyz &Sounds On", IDC_GO_BOX1, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 83, 428, 10
+    CONTROL         "Play Sound &Effects Only if Front Window", IDC_GO_BOX2, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 96, 428, 10
+    GROUPBOX        "Camera Options", 1802, 7, 117, 442, 29
+    CONTROL         "&Auto Save Photos", IDC_GO_BOX3, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 131, 428, 10
+    CONTROL         "Turn off bubbles", IDC_GO_BOX4, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 155, 442, 10
+    GROUPBOX        "Butterfly and bunny", 1803, 7, 171, 442, 65
+    CONTROL         "Disable the butterfly", IDC_SET_NO_BUTTERFLY, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 187, 428, 10
+    CONTROL         "Disable the bunny", IDC_SET_NO_BUNNY, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 202, 428, 10
+    LTEXT           "Ticked: no butterfly comes to the flowers, or no bunny to the back yard. These change when you press Save, without a restart; one that is already out goes away, unless somebody is holding it.", 1804, 14, 215, 428, 16, SS_NOPREFIX
+    GROUPBOX        "Dirt", 1805, 7, 242, 217, 66
+    CONTROL         "Babyz get dirty", IDC_SET_DIRT, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 258, 203, 10
+    CONTROL         "Food splats", IDC_SET_FOOD_SPLATS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 273, 203, 10
+    LTEXT           "Unticked: a baby has no dirt, or no splats of thrown food, until you tick it again. Changes on Save.", 1806, 14, 286, 203, 16, SS_NOPREFIX
+    GROUPBOX        "Baby bar", 1807, 231, 242, 217, 66
+    CONTROL         "Use the baby bar", IDC_SET_BABY_BAR, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 238, 258, 203, 10
+    LTEXT           "One bar with everything on it, in place of the game's own bar and of Babystepz's bar with the faces and the text box. Unticked: those two come back. Changes when you press Save, without a restart.", 1808, 238, 271, 203, 32, SS_NOPREFIX
+    GROUPBOX        "Planner", 1809, 7, 314, 217, 63
+    PUSHBUTTON      "Open the Planner", IDC_PLANNER, 14, 328, 68, 14, WS_TABSTOP
+    LTEXT           "Choose the clothes, toyz and playscenes that are in the game. This window closes first. Greyed: the Planner is off (planner=0 in memoryz.ini).", 1810, 14, 345, 203, 24, SS_NOPREFIX
+    GROUPBOX        "Trace", 1811, 231, 314, 217, 63
+    CONTROL         "Write the trace (MemoryzTrace.csv)", IDC_SET_TRACE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 238, 330, 203, 10
+    LTEXT           "A test run is read from it afterwards. It only watches. The file is in the game folder and grows with every run: untick this, or delete it between runs. Used the next time Babyz starts.", 1812, 250, 340, 191, 32, SS_NOPREFIX
+    GROUPBOX        "Warnings and Confirmations", 1813, 7, 383, 442, 43
+    PUSHBUTTON      "&Reset", IDC_GO_RESET, 14, 397, 50, 14, WS_TABSTOP
+    LTEXT           "Turn All Warnings & Confirmations On", IDC_GO_RESET_TEXT, 70, 400, 372, 8, SS_NOPREFIX
+    LTEXT           "Reset acts at once, as the game's own button does.", 1814, 14, 413, 428, 8, SS_NOPREFIX
+END
+
+IDD_BSSET_LOOKS DIALOGEX 0, 0, 456, 439
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "Aesthetics"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Skin", 1900, 7, 7, 442, 213
+    CONTROL         "", IDC_SKIN_PICTURE, "Static", SS_BITMAP, 14, 23, 300, 192
+    CONTROL         "", IDC_SKIN_FRAME, "Static", SS_GRAYFRAME | WS_CLIPSIBLINGS, 14, 23, 300, 192
+    PUSHBUTTON      "<", IDC_SKIN_PREV, 322, 23, 16, 14, WS_TABSTOP
+    CTEXT           "", IDC_SKIN_NAME, 342, 26, 80, 8, SS_NOPREFIX
+    PUSHBUTTON      ">", IDC_SKIN_NEXT, 426, 23, 16, 14, WS_TABSTOP
+    LTEXT           "A sample window in this skin: nothing in it can be clicked. The skin changes when you press Save, for every window opened after that.", IDC_SKIN_NOTE, 322, 42, 120, 48, SS_NOPREFIX
+    LTEXT           "Skinz is not installed (there is no skin in Resource\\Skinz), so there is no skin to choose.", IDC_SKIN_OFF_NOTE, 322, 95, 120, 40, SS_NOPREFIX
+    LTEXT           "Skinz could not draw a preview of this skin (an older Skinz has no preview, or it said no). Babystepz's log says which.", IDC_SKIN_PV_NOTE, 322, 140, 120, 48, SS_NOPREFIX
+    GROUPBOX        "Baby bar", 1901, 7, 226, 442, 86
+    CONTROL         "", IDC_BAR_PICTURE, "Static", SS_BITMAP, 14, 242, 166, 54
+    CONTROL         "", IDC_BAR_FRAME, "Static", SS_GRAYFRAME | WS_CLIPSIBLINGS, 14, 242, 166, 54
+    LTEXT           "", IDC_BAR_NOTE, 188, 242, 254, 32, SS_NOPREFIX
+    PUSHBUTTON      "<", IDC_BAR_PREV, 188, 279, 16, 14, WS_TABSTOP
+    CTEXT           "", IDC_BAR_NAME, 208, 282, 128, 8, SS_NOPREFIX
+    PUSHBUTTON      ">", IDC_BAR_NEXT, 340, 279, 16, 14, WS_TABSTOP
+    LTEXT           "", IDC_BAR_COUNT, 362, 282, 80, 8, SS_NOPREFIX
+    LTEXT           "This one cannot be used as it is, so the bar that comes with Babystepz is shown instead. Babystepz's log says why.", IDC_BAR_PV_NOTE, 14, 299, 428, 8, SS_NOPREFIX
+    GROUPBOX        "Choose a ToyChest", 1902, 7, 318, 217, 108
+    CONTROL         "", IDC_CHEST_PICTURE, "Static", SS_BITMAP, 14, 334, 76, 60
+    CONTROL         "", IDC_CHEST_FRAME, "Static", SS_GRAYFRAME | WS_CLIPSIBLINGS, 14, 334, 76, 60
+    PUSHBUTTON      "<", IDC_CHEST_PREV, 98, 334, 16, 14, WS_TABSTOP
+    CTEXT           "", IDC_CHEST_NAME, 118, 337, 79, 8, SS_NOPREFIX
+    PUSHBUTTON      ">", IDC_CHEST_NEXT, 201, 334, 16, 14, WS_TABSTOP
+    CTEXT           "", IDC_CHEST_COUNT, 118, 348, 79, 8, SS_NOPREFIX
+    LTEXT           "The nursery's toy chest. It changes when you press Save.", 1903, 98, 361, 119, 16, SS_NOPREFIX
+    LTEXT           "The toy chests could not be read from the game, so the chest cannot be changed here.", IDC_CHEST_OFF_NOTE, 14, 397, 203, 16, SS_NOPREFIX
+    GROUPBOX        "Playpen wallpaper", 1904, 231, 318, 217, 108
+    CONTROL         "", IDC_WALL_PICTURE, "Static", SS_BITMAP, 238, 334, 76, 60
+    CONTROL         "", IDC_WALL_FRAME, "Static", SS_GRAYFRAME | WS_CLIPSIBLINGS, 238, 334, 76, 60
+    PUSHBUTTON      "<", IDC_WALL_PREV, 322, 334, 16, 14, WS_TABSTOP
+    CTEXT           "", IDC_WALL_NAME, 342, 337, 79, 8, SS_NOPREFIX
+    PUSHBUTTON      ">", IDC_WALL_NEXT, 425, 334, 16, 14, WS_TABSTOP
+    CTEXT           "", IDC_WALL_COUNT, 342, 348, 79, 8, SS_NOPREFIX
+    LTEXT           "The playpen's wallpaper, tiled: the 8-bit .bmp files in Resource\\Wallpaper. It changes when you press Save.", 1905, 322, 361, 119, 32, SS_NOPREFIX
+    LTEXT           "No wallpaper picker: it is switched off (settings_wallpaper_tab=0), or the wallpaper part was refused when the game started. Babystepz's log says which.", IDC_WALL_NOTE, 238, 397, 203, 24, SS_NOPREFIX
+END
+
+IDD_BSSET_SEASONS DIALOGEX 0, 0, 456, 439
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "Seasons and Time"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    LTEXT           "Seasons: the Planner puts the season's playscenes, clothes and toys into the game when Babyz starts. Day and night: Brightz tints the game at night, as soon as night begins.", IDC_ST_NOTE, 7, 7, 442, 16, SS_NOPREFIX
+    GROUPBOX        "Seasons", 2300, 7, 27, 442, 78
+    CONTROL         "Disable seasons", IDC_SET_NO_SEASONS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 43, 428, 10
+    LTEXT           "Ticked: nothing changes with the seasons.", 2301, 26, 53, 416, 8, SS_NOPREFIX
+    LTEXT           "Current season:", 2302, 14, 69, 56, 8, SS_NOPREFIX
+    PUSHBUTTON      "<", IDC_SEASON_PREV, 70, 66, 16, 14, WS_TABSTOP
+    CTEXT           "", IDC_SET_SEASON, 90, 69, 200, 8, SS_NOPREFIX
+    PUSHBUTTON      ">", IDC_SEASON_NEXT, 294, 66, 16, 14, WS_TABSTOP
+    LTEXT           "", IDC_ST_SEASON, 14, 84, 428, 16, SS_NOPREFIX
+    GROUPBOX        "Day and night", 2303, 7, 111, 442, 164
+    CONTROL         "Disable day and night", IDC_SET_NO_DAY_NIGHT, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 127, 428, 10
+    LTEXT           "Ticked: it is always day.", 2304, 26, 137, 416, 8, SS_NOPREFIX
+    LTEXT           "Day starts at", 2305, 14, 153, 46, 8, SS_NOPREFIX
+    EDITTEXT        IDC_SET_DAY_START, 60, 151, 44, 12, ES_AUTOHSCROLL | WS_TABSTOP
+    LTEXT           "Night starts at", 2306, 120, 153, 50, 8, SS_NOPREFIX
+    EDITTEXT        IDC_SET_NIGHT_START, 170, 151, 44, 12, ES_AUTOHSCROLL | WS_TABSTOP
+    LTEXT           "By this PC's clock. Type a time such as 6:30 AM or 18:30.", 2307, 14, 166, 428, 8, SS_NOPREFIX
+    CONTROL         "Only the playscene turns to night", IDC_SET_NIGHT_SCENE_ONLY, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 184, 428, 10
+    LTEXT           "Ticked: babies, clothes and toys keep their daytime colors. Not ticked: everything in the game turns to night.", 2308, 26, 194, 416, 8, SS_NOPREFIX
+    LTEXT           "Night indoors:", 2309, 14, 211, 56, 8, SS_NOPREFIX
+    LTEXT           "Color", 2310, 70, 211, 20, 8, SS_NOPREFIX
+    CONTROL         "", IDC_SET_NIGHT_IN_HUE, "msctls_trackbar32", TBS_HORZ | TBS_NOTICKS | WS_TABSTOP, 90, 208, 96, 14
+    LTEXT           "Amount", 2311, 194, 211, 28, 8, SS_NOPREFIX
+    CONTROL         "", IDC_SET_NIGHT_IN_PCT, "msctls_trackbar32", TBS_HORZ | TBS_NOTICKS | WS_TABSTOP, 222, 208, 96, 14
+    LTEXT           "", IDC_ST_IN_PCT, 326, 211, 44, 8, SS_NOPREFIX
+    CONTROL         "", IDC_ST_IN_COLOR, "Static", SS_BITMAP, 370, 209, 24, 11
+    LTEXT           "Night outdoors:", 2312, 14, 227, 56, 8, SS_NOPREFIX
+    LTEXT           "Color", 2313, 70, 227, 20, 8, SS_NOPREFIX
+    CONTROL         "", IDC_SET_NIGHT_OUT_HUE, "msctls_trackbar32", TBS_HORZ | TBS_NOTICKS | WS_TABSTOP, 90, 224, 96, 14
+    LTEXT           "Amount", 2314, 194, 227, 28, 8, SS_NOPREFIX
+    CONTROL         "", IDC_SET_NIGHT_OUT_PCT, "msctls_trackbar32", TBS_HORZ | TBS_NOTICKS | WS_TABSTOP, 222, 224, 96, 14
+    LTEXT           "", IDC_ST_OUT_PCT, 326, 227, 44, 8, SS_NOPREFIX
+    CONTROL         "", IDC_ST_OUT_COLOR, "Static", SS_BITMAP, 370, 225, 24, 11
+    LTEXT           "The patch shows what white looks like at night. The game itself says which playscenes are outdoors, such as the Back Yard. The Planner can keep any playscene in daylight (""Always day"").", 2315, 14, 243, 428, 16, SS_NOPREFIX
+    LTEXT           "There is no Brightz in this game that can do this (or it is an older one), so it always looks like day.", IDC_ST_TINT_NOTE, 14, 262, 428, 8, SS_NOPREFIX
+    LTEXT           "", IDC_ST_NOW, 7, 283, 442, 8, SS_NOPREFIX
+END
+
+IDD_BSSET_GROWING DIALOGEX 0, 0, 456, 439
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "Growing up"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    CONTROL         "", IDC_SUBTABS, "SysTabControl32", WS_TABSTOP | WS_CLIPSIBLINGS | TCS_MULTILINE, 2, 4, 452, 433
+END
+
+IDD_BSSET_PETZA DIALOGEX 0, 0, 456, 439
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "PetzA"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    LTEXT           "PetzA's own settings. When you press Save, each change goes through PetzA's own windows, as if you had used its menu, and takes effect at once. PetzA's own menu still works as before.", IDC_PZ_NOTE, 7, 7, 442, 16, SS_NOPREFIX
+    LTEXT           "PetzA is not installed (its menu is not in the game's menu bar), or its windows are not the ones Babystepz knows, so these are greyed out and Save leaves them alone. Babystepz's log says why.", IDC_PZ_OFF_NOTE, 7, 26, 442, 16, SS_NOPREFIX
+    GROUPBOX        "PetzA", 2000, 7, 42, 442, 151
+    CONTROL         "Hide Babyz navigation bar", IDC_PZ_BOX0, "Button", BS_AUTOCHECKBOX | WS_TABSTOP | WS_GROUP, 14, 56, 211, 10
+    CONTROL         "Diapers can't be soiled", IDC_PZ_BOX1, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 231, 56, 211, 10
+    CONTROL         "Stop Babyz walking", IDC_PZ_BOX2, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 69, 211, 10
+    CONTROL         "Enable textured irises", IDC_PZ_BOX3, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 231, 69, 211, 10
+    CONTROL         "Draw name tags on pets", IDC_PZ_BOX4, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 82, 211, 10
+    CONTROL         "Brainsliders should be ""Always on top""", IDC_PZ_BOX5, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 231, 82, 211, 10
+    CONTROL         "New photo name format", IDC_PZ_BOX6, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 95, 211, 10
+    CONTROL         "Transparent photos (gif/png)", IDC_PZ_BOX7, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 231, 95, 211, 10
+    LTEXT           "Camera picture format:", 2001, 14, 113, 79, 8, SS_NOPREFIX | WS_GROUP
+    CONTROL         "Bitmap (Petz Default)", IDC_PZ_CAM0, "Button", BS_AUTORADIOBUTTON | WS_TABSTOP | WS_GROUP, 97, 112, 86, 10
+    CONTROL         "GIF", IDC_PZ_CAM1, "Button", BS_AUTORADIOBUTTON, 189, 112, 30, 10
+    CONTROL         "PNG", IDC_PZ_CAM2, "Button", BS_AUTORADIOBUTTON, 225, 112, 32, 10
+    LTEXT           "Closet speed:", 2002, 14, 128, 48, 8, SS_NOPREFIX | WS_GROUP
+    CONTROL         "Fastest", IDC_PZ_CLOSET0, "Button", BS_AUTORADIOBUTTON | WS_TABSTOP | WS_GROUP, 66, 127, 42, 10
+    CONTROL         "Faster", IDC_PZ_CLOSET1, "Button", BS_AUTORADIOBUTTON, 114, 127, 39, 10
+    CONTROL         "Normal", IDC_PZ_CLOSET2, "Button", BS_AUTORADIOBUTTON, 159, 127, 40, 10
+    LTEXT           "Game speed:", 2003, 14, 145, 46, 8, SS_NOPREFIX | WS_GROUP
+    EDITTEXT        IDC_PZ_SPEED, 64, 143, 30, 12, ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Default", IDC_PZ_SPEED_DEFAULT, 100, 142, 50, 14, WS_TABSTOP
+    LTEXT           "Smaller numbers are faster. (1 to 10000.) Default sets PetzA's own default at once.", 2004, 156, 145, 286, 8, SS_NOPREFIX
+    CONTROL         "Enable profiles", IDC_PZ_PROFILES, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 159, 428, 10
+    PUSHBUTTON      "Reset hidden warning messages", IDC_PZ_RESET, 14, 174, 115, 14, WS_TABSTOP
+    LTEXT           "Acts at once.", 2005, 135, 177, 307, 8, SS_NOPREFIX
+    GROUPBOX        "Babystepz with PetzA (used the next time Babyz starts)", 2006, 7, 199, 442, 110
+    CONTROL         "No poop goal while PetzA's ""Diapers can't be soiled"" box is ticked", IDC_SET_PETZA_NO_POOP, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 215, 428, 10
+    LTEXT           "", 2007, 26, 225, 416, 32, SS_NOPREFIX
+    CONTROL         "No diaper rubbing while PetzA's ""Diapers can't be soiled"" box is ticked", IDC_SET_PETZA_DIAPER_READS_CLEAN, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 262, 428, 10
+    LTEXT           "", 2008, 26, 272, 416, 32, SS_NOPREFIX
+END
+
+IDD_BSSET_BRIGHTZ DIALOGEX 0, 0, 456, 439
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "Brightz"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    LTEXT           "Brightz's own settings, as Brightz gives them. When you press Save, each change goes to Brightz and takes effect at once.", IDC_BZ_NOTE, 7, 7, 442, 8, SS_NOPREFIX
+    LTEXT           "There is nothing to set here: Brightz is not installed, or it is an older one that has no settings of its own to give (or settings_brightz_tab=0). Babystepz's log says which.", IDC_BZ_OFF_NOTE, 7, 18, 442, 16, SS_NOPREFIX
+    CONTROL         "", IDC_BZ_BOX0, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 39, 442, 10
+    LTEXT           "", IDC_BZ_HELP0, 19, 49, 430, 16, SS_NOPREFIX
+    CONTROL         "", IDC_BZ_BOX1, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 70, 442, 10
+    LTEXT           "", IDC_BZ_HELP1, 19, 80, 430, 16, SS_NOPREFIX
+    CONTROL         "", IDC_BZ_BOX2, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 101, 442, 10
+    LTEXT           "", IDC_BZ_HELP2, 19, 111, 430, 16, SS_NOPREFIX
+    CONTROL         "", IDC_BZ_BOX3, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 132, 442, 10
+    LTEXT           "", IDC_BZ_HELP3, 19, 142, 430, 16, SS_NOPREFIX
+    CONTROL         "", IDC_BZ_BOX4, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 163, 442, 10
+    LTEXT           "", IDC_BZ_HELP4, 19, 173, 430, 16, SS_NOPREFIX
+    CONTROL         "", IDC_BZ_BOX5, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 194, 442, 10
+    LTEXT           "", IDC_BZ_HELP5, 19, 204, 430, 16, SS_NOPREFIX
+    CONTROL         "", IDC_BZ_BOX6, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 225, 442, 10
+    LTEXT           "", IDC_BZ_HELP6, 19, 235, 430, 16, SS_NOPREFIX
+    CONTROL         "", IDC_BZ_BOX7, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 256, 442, 10
+    LTEXT           "", IDC_BZ_HELP7, 19, 266, 430, 16, SS_NOPREFIX
+END
+
+IDD_BSSET_STAGES DIALOGEX 0, 0, 444, 415
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "New stages"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "The new stages", 1200, 7, 7, 430, 145
+    CONTROL         "Toddlers on: babies can progress through the new developmental stages (walking and self-feeding)", IDC_SET_STAGE_PROGRESSION, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 23, 416, 10
+    LTEXT           "", 1201, 26, 33, 404, 40, SS_NOPREFIX
+    LTEXT           "Off: the walking boxes and the speed on the ""Toddlers"" tab do nothing while this is off, and she does not feed herself. The game's own rise of a baby already at stage 7 or 8 is also stopped, so no baby moves up.", IDC_MASTER_NOTE, 26, 76, 404, 16, SS_NOPREFIX
+    CONTROL         "Infants on: babies start as infants (before belly-crawling)", IDC_SET_INFANT_PHASE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 97, 416, 10
+    LTEXT           "", 1202, 26, 107, 404, 40, SS_NOPREFIX
+END
+
+IDD_BSSET_INFANTS DIALOGEX 0, 0, 444, 415
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "Infants"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    CONTROL         "", IDC_SUBTABS_INF, "SysTabControl32", WS_TABSTOP | WS_CLIPSIBLINGS | TCS_MULTILINE, 2, 4, 440, 409
+END
+
+IDD_BSSET_TODDLERS DIALOGEX 0, 0, 444, 415
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "Toddlers"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    CONTROL         "", IDC_SUBTABS_TOD, "SysTabControl32", WS_TABSTOP | WS_CLIPSIBLINGS | TCS_MULTILINE, 2, 4, 440, 409
+END
+
+IDD_BSSET_PRAISE DIALOGEX 0, 0, 444, 415
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "Praise and words"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "What praise and scolding do", 1400, 7, 7, 430, 146
+    CONTROL         "Praise and scolding teach a baby", IDC_SET_LEARNING, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 23, 416, 10
+    LTEXT           "A reward or a scold teaches her about what she was doing and what she holds (stock Babyz: they teach nothing). Turning this off also stops most of Babystepz's learning: food and toy likes and the favorites lists.", 1401, 26, 33, 404, 16, SS_NOPREFIX
+    CONTROL         "Praise and scolding change which goals she picks", IDC_SET_GOAL_PREFERENCE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 54, 416, 10
+    LTEXT           "A goal she was praised for gets picked more often and one she was scolded for less often. It also brings back the pull of each baby's genes, so every baby's mix of goals shifts from the start. On by default. Needs the setting above.", 1402, 26, 64, 404, 16, SS_NOPREFIX
+    LTEXT           "How far it can move a goal:", 1403, 26, 88, 100, 8, SS_NOPREFIX
+    LTEXT           "low", 1404, 130, 88, 14, 8, SS_NOPREFIX
+    EDITTEXT        IDC_SET_GOAL_ATTITUDE_CLAMP, 146, 86, 26, 12, ES_AUTOHSCROLL | WS_TABSTOP
+    LTEXT           "high", 1405, 178, 88, 16, 8, SS_NOPREFIX
+    EDITTEXT        IDC_CLAMP_HIGH, 196, 86, 26, 12, ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Gentle 25 / 75", IDC_CLAMP_GENTLE, 230, 85, 58, 14, WS_TABSTOP
+    PUSHBUTTON      "Petz 3's own 0 / 100", IDC_CLAMP_PETZ3, 292, 85, 77, 14, WS_TABSTOP
+    LTEXT           "On the game's 0 to 100 scale, where 50 is neutral. 25 / 75 weighs a goal from half to one and a half times its usual weight. At 0 a goal is never picked, which is risky for eating and sleeping.", 1406, 26, 101, 404, 16, SS_NOPREFIX
+    CONTROL         "A strong happy or sad feeling makes her drop what she was doing", IDC_SET_EMOTION_GOAL_DELETE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 122, 416, 10
+    LTEXT           "The first time a strong feeling (over 75) arrives, she drops what she was doing with the things the feeling names.", 1407, 26, 132, 404, 8, SS_NOPREFIX
+    LTEXT           "Feelings are switched off in the ini (emotions=0), so this does nothing until they are on.", IDC_EMOTIONS_NOTE, 26, 140, 404, 8, SS_NOPREFIX
+    GROUPBOX        "Who hears a word", 1408, 7, 159, 430, 62
+    CONTROL         "A baby in a high chair, a crib or a hand still hears words", IDC_SET_VOICE_IN_HOST, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 175, 416, 10
+    LTEXT           "Praise and ""No"" reach her there. Stock Babyz drops them for any baby that is in another sprite.", 1409, 26, 185, 404, 8, SS_NOPREFIX
+    CONTROL         "Only babies in the area you are viewing hear words", IDC_SET_VOICE_HERE_ONLY, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 198, 416, 10
+    LTEXT           "A baby asleep in the nursery crib is not praised for what you say to a baby in the back yard.", 1410, 26, 208, 404, 8, SS_NOPREFIX
+END
+
+IDD_BSSET_INF_GROW DIALOGEX 0, 0, 432, 391
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "Infancy"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Growing up as an infant", 2600, 7, 7, 418, 106
+    LTEXT           "Speed:", 2601, 14, 27, 25, 8, SS_NOPREFIX
+    PUSHBUTTON      "Fast", IDC_INF_SPEED0, 43, 24, 50, 14, WS_TABSTOP
+    PUSHBUTTON      "Normal", IDC_INF_SPEED1, 97, 24, 50, 14, WS_TABSTOP
+    PUSHBUTTON      "Slow", IDC_INF_SPEED2, 151, 24, 50, 14, WS_TABSTOP
+    LTEXT           "Normal: she needs 12 tries for each skill, about an hour on the floor in all (what Babystepz uses when the ini says nothing).", IDC_INF_SPEED_TEXT, 14, 41, 404, 8, SS_NOPREFIX
+    LTEXT           "", 2602, 14, 53, 404, 24, SS_NOPREFIX
+    CONTROL         "Crawling lasts as long as in the stock game after infancy", IDC_SET_INFANT_FULL_CRAWL, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 82, 404, 10
+    LTEXT           "On: a baby who was an infant crawls for the game's usual number of days, counted from the end of infancy. Off: the days of her infancy count too, so she crawls that many days fewer. A baby who never was an infant is not affected.", 2603, 26, 92, 392, 16, SS_NOPREFIX
+    GROUPBOX        "Rolling over and sitting up", 2604, 7, 119, 418, 70
+    CONTROL         "Infants learn to roll over by themselves", IDC_SET_INFANT_ROLL, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 135, 404, 10
+    LTEXT           "On: once she holds her head up she tries it now and then, lying down: part of the way and back at first, then all the way. Off: she rolls over only when you turn her.", 2605, 26, 145, 392, 16, SS_NOPREFIX
+    CONTROL         "Infants learn to sit up by themselves", IDC_SET_INFANT_SIT_UP, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 166, 404, 10
+    LTEXT           "On: once she rolls over she tries that too, in the same way, and then sits until you lay her down again.", 2606, 26, 176, 392, 8, SS_NOPREFIX
+    GROUPBOX        "Photos", 2607, 7, 195, 418, 47
+    CONTROL         "Infants can kneel when photos are being taken", IDC_SET_INFANT_KNEEL_PHOTO, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 211, 404, 10
+    LTEXT           "On: once you take a photo, an infant may get up on her knees until a minute after the last one; she still never crawls or stands. Off: she sits for photos too.", 2608, 26, 221, 392, 16, SS_NOPREFIX
+    LTEXT           "Every box and number on the Infants tabs is read when the game starts.", 2609, 7, 250, 418, 8, SS_NOPREFIX
+END
+
+IDD_BSSET_INF_PEOPLE DIALOGEX 0, 0, 432, 391
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "Voices and other babies"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Voices", 2800, 7, 7, 418, 101
+    CONTROL         "Infants are happy to hear you", IDC_SET_INFANT_VOICES, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 23, 404, 10
+    LTEXT           "On: whatever you say to an infant, her name too, she answers as she does to praise, with a giggle, and acts on no command or word for a thing; a hush still soothes her. Off: as a belly-crawler.", 2801, 26, 33, 392, 16, SS_NOPREFIX
+    CONTROL         "Infants do not hear ""no"" and learn nothing yet", IDC_SET_INFANT_NO_LEARNING, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 54, 404, 10
+    LTEXT           "On: an infant does not hear ""no"" or a scolding and learns no likes or dislikes while she is one; she still feels happy, sad or cross. Off: as a belly-crawler.", 2802, 26, 64, 392, 16, SS_NOPREFIX
+    CONTROL         "Infants are happy to hear other babies talk", IDC_SET_INFANT_BABY_TALK, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 85, 404, 10
+    LTEXT           "On: an awake infant giggles, as at praise, when a baby in her room talks. Off: she hears nothing they say.", 2803, 26, 95, 392, 8, SS_NOPREFIX
+    GROUPBOX        "Other babies", 2804, 7, 114, 418, 70
+    CONTROL         "Other babies leave infants alone", IDC_SET_INFANT_PEOPLE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 130, 404, 10
+    LTEXT           "On: no other baby plays with an infant, greets, follows or hits her or takes her toys, and she does not go to them; one may still bring her a toy. Off: they treat her as any baby.", 2805, 26, 140, 392, 16, SS_NOPREFIX
+    CONTROL         "Infants take small toys from other babies", IDC_SET_INFANT_SMALL_TOYS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 161, 404, 10
+    LTEXT           "On: a baby may hand her a small toy, never a bigger one. Off: she takes nothing from them.", 2806, 26, 171, 392, 8, SS_NOPREFIX
+END
+
+IDD_BSSET_WALK DIALOGEX 0, 0, 432, 391
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "Walking progress"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    LTEXT           "", 1300, 7, 7, 418, 24, SS_NOPREFIX
+    LTEXT           "Speed:", 1301, 7, 40, 25, 8, SS_NOPREFIX
+    PUSHBUTTON      "Before the beta", IDC_PRESET0, 36, 37, 63, 14, WS_TABSTOP
+    PUSHBUTTON      "Slower", IDC_PRESET1, 103, 37, 50, 14, WS_TABSTOP
+    PUSHBUTTON      "Slow", IDC_PRESET2, 157, 37, 50, 14, WS_TABSTOP
+    LTEXT           "Slower: The beta's own numbers (what Babystepz uses when the ini says nothing): she practises every time, but each practice is a much smaller chance to rise, and a quarter of the game's own rises are kept.", IDC_PRESET_TEXT, 7, 54, 418, 16, SS_NOPREFIX
+    CONTROL         "A stage 8 baby held by a hand stands instead of taking steps", IDC_SET_WALK_STAGE_HELP, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 75, 418, 10
+    LTEXT           "First steps are meant to be taken without a hand. Off: a held stage 8 baby steps as the game lets her.", 1302, 19, 85, 406, 8, SS_NOPREFIX
+    GROUPBOX        "Learning to walk", 1303, 7, 99, 418, 132
+    CONTROL         "At most one stage a day", IDC_SET_WALK_DAY_CAP, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 115, 404, 10
+    LTEXT           "", 1304, 26, 125, 392, 24, SS_NOPREFIX
+    CONTROL         "Limit how often practice is taken up, by stage", IDC_SET_WALK_STAGE_GATE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 154, 404, 10
+    LTEXT           "Off: every baby takes up every practice the game offers, whatever her stage (the game's own behaviour).", 1305, 26, 164, 392, 8, SS_NOPREFIX
+    CONTROL         "Practice can raise a baby one stage", IDC_SET_WALK_STAGE_STEP, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 177, 404, 10
+    LTEXT           "Off: nothing in Babystepz raises her; only the game's own chance after a stumble does.", 1306, 26, 187, 392, 8, SS_NOPREFIX
+    CONTROL         "A baby who has reached the walking stage walks instead of crawling", IDC_SET_WALK_PACK, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 200, 404, 10
+    LTEXT           "On by default from the beta. Off: she crawls where she would have walked (she still climbs the stages). Also left idle, whatever this says, while PetzA's ""no walking"" box is ticked in the game.", 1307, 26, 210, 392, 16, SS_NOPREFIX
+END
+
+IDD_BSSET_FETCH DIALOGEX 0, 0, 432, 391
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+CAPTION "Taking things out"
+FONT 8, "MS Shell Dlg 2", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Babies taking things out of containers", 1500, 7, 7, 418, 164
+    LTEXT           "", 1501, 14, 18, 404, 32, SS_NOPREFIX
+    CONTROL         "Babies take things out of the toy chest, closets and food boxes", IDC_SET_FETCH, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 55, 404, 10
+    LTEXT           "The master switch. Off: no baby ever goes to a toy chest, a closet or a food box, and the toy changes nothing in the game for this (the setting takes effect the next time Babyz starts).", 1502, 26, 65, 392, 16, SS_NOPREFIX
+    CONTROL         "...out of containers: the toy chest, baskets, closets, the kitchen cabinets and the fridge", IDC_SET_FETCH_CONTAINERS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 26, 86, 392, 10
+    LTEXT           "Off: no baby takes a toy or food out of any of these. A hungry baby still takes a treat out of a food box (the Cookie Jar, the Cracker Box), and babies still go after toys and food already out in the room, as the game always did.", 1503, 38, 96, 380, 16, SS_NOPREFIX
+    CONTROL         "...out of the toy chest", IDC_SET_FETCH_CHEST, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 38, 117, 380, 10
+    LTEXT           "She goes to the chest and takes the toy nearest her.", 1504, 50, 127, 368, 8, SS_NOPREFIX
+    CONTROL         "...out of ANY closet in the room", IDC_SET_FETCH_CLOSETS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 38, 140, 380, 10
+    LTEXT           "Any closet within her reach, whatever it holds (toys, clothes, medicine, food); she takes only a thing it is showing now, not one scrolled past on another page.", 1505, 50, 150, 368, 16, SS_NOPREFIX
+END
+
+STRINGTABLE
+BEGIN
+    1201, "On: a baby can climb from stage 6 to stand and walk on her own (stages 7, 8 and 9, and the walk pack that makes her walk instead of crawl), and she can drink from her own bottle and eat with a spoon. Off: none of it happens. Nobody is raised past the stage she is at, nobody walks instead of crawling, and she does not feed herself, as in the stock game. How fast she climbs is on the ""Toddlers"" tab. Taking things out of containers is not part of this; it has its own switch there. If PetzA's ""no walking"" box is ticked, the walk pack is also left idle whatever this says."
+    1202, "On: a newly adopted baby is an infant. She grows by practising: she learns to hold her head up, roll over, sit up and crawl on her belly, and to touch and hold toys; what she has learnt is saved with her. After that she crawls, talks and grabs on the game's own schedule, counted from the day infancy ends. Off: babies start belly-crawling as in the stock game. Babies already past it are not affected. It works with ""Toddlers on"" off too. She stays where you put her. Its settings are on the ""Infants"" tab. Takes effect when the game next starts."
+    1300, "How a baby climbs from stage 6 (walking with a hand) to 9 (walking). The game offers her ""stand and walk practice"" now and then; the speed says how often she takes it up, and how likely it is that a practice takes her up a stage. Stock Babyz never takes a baby past stage 6."
+    1304, "On: once a baby goes up a stage (6 to 9), she goes up no further until her next day of play (the game counts a new day ten minutes into a day's play). A baby the game has just loaded waits for her next day too, because nothing saved says whether she went up earlier that day. Off: only the speed above paces her."
+    1501, "A baby at walking stage 4 or more, free, in the area you are viewing and not busy with something that matters, now and then walks (or crawls) to something that holds things and takes one out herself, with the game's own grabbing animation. She can only take what is within about 30 pixels of her sprite's edges, and from a closet only what it is showing now. The game never did this by itself."
+    IDC_BAR_NOTE, "Every folder in Resource\\Skinz with a baby bar in it is listed here: a skin's own folder, or one for the bar alone. ""Same as the skin"" is the bar of the skin above, if it has one. The bar changes when you press Save, and shows while ""Use the baby bar"" on the General tab is ticked."
+    2007, "On: when that box is ticked in PetzA (and OK was pressed there, which saves it), no baby is offered the poop goal, so diapers stay clean; a baby who is already pooping finishes. PetzA's own box does not take effect from its saved setting when a game starts, so Babystepz reads the saved setting itself, every couple of seconds: ticking or unticking the box in PetzA works without restarting. Off: Babystepz leaves the poop goal alone, whatever PetzA's box says. Read when the game starts."
+    2008, "On: when that box is ticked, a dirty diaper reads as clean to the game, so no baby rubs her diaper (that includes a baby who is already dirty), the footsteps make the clean-diaper sound, and a diaper taken off her comes out clean. Nothing about her is changed or saved, so unticking the box brings a dirty diaper back within a couple of seconds. Off: a dirty diaper reads dirty whatever PetzA's box says. Read when the game starts."
+    2602, "She learns to hold her head up, roll over, sit up and crawl on her belly, in that order, each by trying it; her hands learn by touching and holding toys. She practises while she lies on the floor. What she has learnt is saved with her. When she can do it all she leaves infancy."
+END

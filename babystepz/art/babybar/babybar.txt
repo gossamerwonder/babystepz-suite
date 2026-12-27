@@ -1,0 +1,49 @@
+; The baby bar's own layout. A skin can have a babybar.txt of its own, with its pictures beside it:
+; any button may be left out, be anywhere and have any size.
+[bar]
+picture=babybar.png
+place=0,0
+
+[button mic]
+at=7,7,23,23
+tip=Microphone
+
+[button adopt]
+at=39,10,23,23
+tip=Adopt a baby by serial number
+
+[button photo]
+at=69,7,23,23
+tip=Take a photo
+
+[button settings]
+at=97,26,23,23
+tip=Planner, options and cleaning up
+
+[button house]
+at=6,40,34,34
+tip=Playscenes, day and night, seasons
+
+[button babies]
+at=59,40,34,34
+tip=Babyz
+
+[button good]
+at=113,5,15,15
+tip=Good!
+
+[button bad]
+at=130,13,15,15
+tip=No!
+
+[button wink]
+at=222,8,15,15
+tip=Look at the camera
+
+[text]
+at=153,7,64,17
+color=1E1E1E
+hint=969696
+name=3C5AA0
+font=Tahoma,11
+says=type here

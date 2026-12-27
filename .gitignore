@@ -1,0 +1,14 @@
+build/
+*.toy
+*.obj
+*.res
+__pycache__/
+
+# built or fetched: see skinz/third_party/README.md
+skinz/third_party/deps/
+skinz/third_party/build-*/
+skinz/third_party/freetype-src/
+skinz/third_party/rmlui-src/
+
+# not ours to publish: see README.md
+babystepz/petzaport/data/PetzAHelp.chm

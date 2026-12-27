@@ -1,0 +1,226 @@
+#pragma once
+
+enum AggroKind { AK_HIT = 0, AK_TRIP = 1, AK_STEAL = 2, AK_KINDS = 3, AK_FALL = 3, AK_GOALS = 4 };
+
+enum AggroRoute { AR_STOCK = 0, AR_AGGRESSOR, AR_SWALLOW };
+
+struct AggroEnv {
+	unsigned offGoalManager;
+	unsigned offGoals, offGoalCount, goalStride;
+	unsigned offTokGoal, offTokStatus, offTokPriority, offTokMark, offTokLink1, offTokLink2, offTokPlan, offTokPlanId;
+	int      statusDelete;
+	int      mark;
+	unsigned offPlanState, offPlanStep;
+	unsigned gmSlotActive, gmSlotUpdatePlan, gmSlotPlanSuccess, gmSlotPlanFail;
+	void    *stockAddGoal;
+	void    *fnTokenCtor, *fnTokenDtor;
+	bool   (*linkAssign)(void *link, void *s);
+	void   **emptyCell;
+
+	unsigned vsResetLoco, vsLocoToSprite, vsLocoToPoint, vsResetStack, vsPushScript, vsPopScript, vsMapFromUBall, vsGetBallPoint, vsGetDrawRect,
+	         vsGetRotation, vsGetAdj, vsSetVelocity, vsSetCrying, vsGetPersonality;
+	unsigned offLocoMode, offLocoNear, offReach, offGuid, offCryStage;
+	int      locoMode;
+	void    *fnNewState, *fnIsCued, *fnNormalizeAngle, *fnProjectPoint;
+	int      resetType, resetArg;
+
+	int      scriptA, scriptB;
+	int      cue, uball;
+	int      boxX, boxY, hitPct, jitter;
+	int      adjSize, speedBase;
+	int      carrierState;
+
+	unsigned offEmotionManager, emSlotAdd;
+	void    *fnEmotionCtor, *fnEmotionDtor;
+	unsigned offEmoType, offEmoLink1, offEmoLink2, offEmoPriority, offEmoStrength, offEmoLife, offEmoDecay;
+	int      emoSad, emoAngry, emoNaughty;
+	int      emoPriority, emoDecay, emoLifeMin, emoLifeMax, emoLifeUnit;
+	int      victimPriority;
+	unsigned victimFaceMinMs, victimFaceMaxMs;
+	int      victimFaceLifePerS;
+	unsigned offEmTokens, emTokenSize, emTokensMax, offEmoId;
+
+	void    *fnReinforce;
+	void    *fnStrength;
+	void    *fnAttitude;
+
+	unsigned (*babies)(void **out, unsigned cap);
+	bool     (*freeOf)(void *baby, const char **why);
+	bool     (*holding)(void *baby);
+	int      (*stage)(void *baby);
+	bool     (*needy)(void *baby);
+	int      (*trait)(void *baby, int t);
+	void     (*headGoal)(void *baby, int *goal, int *priority);
+	bool     (*likingOf)(void *baby, void *other, int *raw, bool *dislikes);
+	bool     (*likingMove)(void *baby, void *other, int delta, const char *why, int *before, int *after, bool *dislikes);
+	bool     (*moodHit)(void *baby, double fraction, double *amount);
+	bool     (*nudge)(void *baby, int trait, int hundredths);
+	void     (*socialReinforced)(void *baby, void *s1, void *s2, unsigned positive, unsigned small_, const char *source);
+	int      (*resolveIds)(int kind, int *goal, int *plan, char *why, unsigned cap);
+	int      (*onFeet)(void *baby);
+	void    *(*stealable)(void *baby);
+	void    *(*heldThing)(void *baby);
+	unsigned (*now)(void);
+	unsigned (*rnd)(void);
+	void     (*describe)(const void *s, char *out, unsigned cap);
+	void     (*log)(const char *fmt, ...);
+	void     (*note)(const char *fmt, ...);
+	int      traitNaughty, traitNurture;
+
+	bool     on[AK_KINDS];
+	int      ratePts[5];
+	unsigned checkMs, pairCooldownMs, gapMs;
+	int      minStage;
+	int      busyPriority;
+	int      priority, forcePriority;
+	unsigned walkGiveUpMs, swingGiveUpMs;
+	unsigned walkStallMs;
+	int      walkProgressPx;
+	int      chaseMovePx;
+	int      hitTries;
+	int      hitArrivePx;
+	int      hitClosePx;
+	unsigned hitNearMs;
+	int      keyHitPct;
+	bool   (*inHand)(void *baby);
+	bool     walkNearHolds;
+	bool     victimMood;
+	int      victimMoodPct;
+	bool     hate;
+	int      hateLine, hateMultDislike, hateMultHate, hateMultMutualPct;
+	int      dislikeLine, friendLine, nurtureLine;
+	bool     tripFeelings;
+	int      likeLine;
+	int      tripNaughtyLine;
+	int      tripRarePct;
+	int      stepPts[AK_KINDS];
+	bool     tripFlat;
+	unsigned repeatWindowMs;
+	bool     grudge;
+	int      sadStrength[AK_KINDS], friendBonus;
+	int      cryPct[AK_KINDS], cryPerReason, cryMax;
+	bool     cry;
+	int      cryStage, cryConcept;
+	int      guiltStep;
+	int      naughtyStrength;
+	bool     victimLesson;
+	int      lessonPts[AK_KINDS];
+	bool     knockback;
+	bool     goalPref;
+	int      prefLo, prefHi, prefFloorPct;
+	int      probeRows;
+	unsigned offVelSpeed, offVelAngle;
+	int      kindWeight[AK_KINDS];
+
+	int      tripMinStage;
+	int      fall3[3], fall4[4], fallSplitStage;
+	bool     tripSkid;
+	int      fallPriority;
+	unsigned fallGiveUpMs;
+	int      tripMinGapPx;
+	int      fallHard;
+	unsigned fallLieMs;
+	void    *fnCurNeutral;
+	unsigned callMaxMs;
+	int      callPriority;
+	int      (*walks)(void *baby);
+	bool     (*playArea)(int r[4]);
+	bool     (*ballAt)(void *baby, int ball, int out[2]);
+	int      legBalls[6], handBalls[2];
+	int      tripTouchPx;
+	int      tripNearPx;
+
+	unsigned vsDetach, vsConcept;
+	int      detachWhich, detachHow;
+	int      stealCryStage;
+	void    *pickUpExecute;
+	int      grabStep, rewardStep;
+	unsigned stealHoldMaxMs;
+	int      stealArrivePx;
+	bool   (*playWith)(void *baby, void *toy);
+	bool   (*snatchStart)(void *thief, void *victim, void *toy, const char **why);
+	int    (*snatchPoll)(void *thief, bool *armBack);
+	void   (*snatchEnd)(void *thief);
+	int      snatchAgainPx;
+	bool     endPlay;
+	unsigned gmSlotDeleteWith;
+
+	unsigned upsetMs;
+	int      upsetPriority;
+	int      upsetScript;
+	int      poseStand;
+	bool     upsetVoice;
+	unsigned vsFaceRun, vsLayerReset, vsLayerRun;
+	unsigned offLayers, layerSize, offLayerNo, offLayerWant, offLayerNow;
+	int      layerFirst, layerLast;
+	int      tantrumA, tantrumB;
+	int      tantrumMin;
+	bool     tripUpset;
+	unsigned vsLookAt, vsVocalize;
+	int      voiceType, voiceDrama;
+	bool    (*isInfant)(void *baby);
+};
+
+struct AggroScoldEnv {
+	void   **vtable;
+	unsigned nslots, slot;
+	void    *now568;
+	unsigned windowMs;
+	int      naughtyStepHundredths;
+	bool     goalLesson;
+};
+
+struct AggroStats {
+	unsigned checks, rolls, gated, noVictim, attempts, forced, added, addRefused, started[AK_KINDS], kindOff[AK_KINDS];
+	unsigned plansStarted, walksDone, walkGiveUps, walkStalls, walkCaps, walkNear, swings, swingCues, hits, misses, swingTimeouts, ownerless;
+	unsigned faceHolds, faceHeld, faceEarly, faceReplaced, faceRefused, faceKept;
+	unsigned trips, tripMisses, tripNotOnFeet, fallsQueued, fallRefused, falls, fallEnds, fallTimeouts, skids;
+	unsigned tripTooClose, tripStartTouch, fallLate, fallLies;
+	unsigned tripSpared;
+	unsigned calls, callsLanded, callsEnded, keyWaits;
+	unsigned steals, stealGone, stealGrabs, stealKept, stealDropped, holdReleases, holdLetGo;
+	unsigned stealNear, stealRetries, stealPlays;
+	unsigned snatches, snatched, snatchAgain, snatchNone, endPlays;
+	unsigned hitNear, hitWide, chases, chaseMoves, chaseCarried;
+	unsigned upsets, upsetStaggers, upsetVoices, upsetRefused, upsetLate;
+	unsigned facesNow;
+	unsigned tantrums, tantrumTrips;
+	unsigned sad, mad, moodDrops, cries, likingMoves, grudges, victimLessons, naughtyTokens, emotionFaults;
+	unsigned tripSettled;
+	unsigned scolds, scoldStock, scoldAggressor, scoldSwallowed, goalLessons, nudges;
+	unsigned carrierCalls, carrierNoRecord, faults;
+	unsigned probeRows;
+	unsigned infantSpared;
+};
+
+double aggro_rate_per_hour(int naughtiness, const int ratePts[5]);
+double aggro_hate_factor(int liking, int theirs, const AggroEnv &e);
+double aggro_trip_factor(int kind, int naughtiness, int liking, bool dislikes, const AggroEnv &e);
+double aggro_victim_weight(int liking);
+bool   aggro_call_point(const int tripper[4], const int victim[4], const int area[4], int reach, int *x, int *y);
+bool   aggro_is_sad(int liking, int nurturing, bool needy, const AggroEnv &e, int *reasons);
+int    aggro_cry_pct(int kind, int reasons, const AggroEnv &e);
+int    aggro_liking_delta(int kind, int priorActs, bool mad, int liking, const AggroEnv &e);
+double aggro_pref_factor(int attitude, const AggroEnv &e);
+AggroRoute aggro_route_for(void *baby, unsigned now, unsigned windowMs);
+int    aggro_pick_kind(unsigned possible, const int weight[AK_KINDS], unsigned roll);
+int    aggro_fall_script(int stage, unsigned roll, const AggroEnv &e);
+bool   aggro_rects_meet(const int a[4], const int b[4]);
+int    aggro_rect_gap(const int a[4], const int b[4]);
+
+bool aggro_install(const AggroEnv &env, void **carrierVtable, unsigned carrierSlots, unsigned carrierSlot, void *carrierStock, char *why, unsigned whyCap);
+bool aggro_scold_install(const AggroScoldEnv &env, char *why, unsigned whyCap);
+bool aggro_live(void);
+bool aggro_scold_live(void);
+bool aggro_holds(char *why, unsigned whyCap);
+bool aggro_scold_holds(void *(*above)(unsigned slot, const void *current), char *why, unsigned whyCap);
+void *aggro_scold_slot_value(unsigned slot);
+void *aggro_goal_exec(void);
+void *aggro_plan_exec(void);
+void aggro_tick(void *baby);
+void aggro_force(int kind);
+bool aggro_liking_settled(void *baby, void *other, unsigned positive, const char *source);
+bool aggro_kind_live(int kind);
+void aggro_stats(AggroStats *out);
+void aggro_summary(char *out, unsigned cap);
+void aggro_remove(void);
